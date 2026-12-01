@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../AppContext';
 import { fetchExactVideoSize, getDownloadUrl } from '../utils/mediaUtils';
+import WatchDetailsCard, { WatchTitleHeader } from '../components/WatchDetailsCard';
 
 function getMovieImageUrl(movie) {
   if (!movie) return '';
@@ -69,6 +70,31 @@ export default function WatchView({ movieId }) {
     }
   }, [movie, isMovieUnlocked, recordHistory]);
 
+  // Direct download links (computed safely before early returns to keep hook order stable)
+  const p460Link = movie?.p360 || movie?.p460 || '';
+  const p720Link = movie?.p720 || '';
+  const p1080Link = movie?.p1080 || '';
+
+  const [exactSizes, setExactSizes] = useState({});
+
+  useEffect(() => {
+    let isMounted = true;
+    [
+      { key: '460', link: p460Link },
+      { key: '720', link: p720Link },
+      { key: '1080', link: p1080Link }
+    ].forEach(({ key, link }) => {
+      if (link && link.trim() && link.trim() !== '#') {
+        fetchExactVideoSize(link).then(sz => {
+          if (isMounted && sz) {
+            setExactSizes(prev => ({ ...prev, [key]: sz }));
+          }
+        });
+      }
+    });
+    return () => { isMounted = false; };
+  }, [p460Link, p720Link, p1080Link]);
+
   if (!movieId) {
     return (
       <div className="not-box">
@@ -122,34 +148,10 @@ export default function WatchView({ movieId }) {
     }
   };
 
-  // Direct download links
-  const p460Link = movie.p360 || movie.p460 || '';
-  const p720Link = movie.p720 || '';
-  const p1080Link = movie.p1080 || '';
-
   const has460 = Boolean(p460Link && p460Link !== '#' && p460Link.trim() !== '');
   const has720 = Boolean(p720Link && p720Link !== '#' && p720Link.trim() !== '');
   const has1080 = Boolean(p1080Link && p1080Link !== '#' && p1080Link.trim() !== '');
-
-  const [exactSizes, setExactSizes] = useState({});
-
-  useEffect(() => {
-    let isMounted = true;
-    [
-      { key: '460', link: p460Link },
-      { key: '720', link: p720Link },
-      { key: '1080', link: p1080Link }
-    ].forEach(({ key, link }) => {
-      if (link && link.trim() && link.trim() !== '#') {
-        fetchExactVideoSize(link).then(sz => {
-          if (isMounted && sz) {
-            setExactSizes(prev => ({ ...prev, [key]: sz }));
-          }
-        });
-      }
-    });
-    return () => { isMounted = false; };
-  }, [p460Link, p720Link, p1080Link]);
+  const bestQualityLabel = has1080 ? '1080p FHD' : has720 ? '720p HD' : has460 ? '460p SD' : 'HD';
 
   const size460 = exactSizes['460'] || (has460 ? getQualityFileSize(p460Link, movie.duration, '460p') : '');
   const size720 = exactSizes['720'] || (has720 ? getQualityFileSize(p720Link, movie.duration, '720p') : '');
@@ -204,34 +206,15 @@ export default function WatchView({ movieId }) {
           />
         </div>
 
-        {/* ── TITLE ── */}
-        <h1 className="movie-title" id="title">{movie.title}</h1>
+        {/* ── TITLE & RIGHT-END YEAR BADGE ── */}
+        <WatchTitleHeader item={movie} isSeries={false} />
 
-        {/* ── META GRID ── */}
-        <div className="meta-grid">
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-solid fa-language"></i> Language:</span>
-            <span id="language"> {movie.language || '-'}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-regular fa-calendar-days"></i> Release:</span>
-            <span id="release"> {movie.release || '-'}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-regular fa-clock"></i> Duration:</span>
-            <span id="duration"> {movie.duration || '-'}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-solid fa-clapperboard"></i> Director:</span>
-            <span id="director"> {movie.director || '-'}</span>
-          </div>
-        </div>
-
-        {/* Starring full-width */}
-        <div className="meta-item meta-item-full">
-          <span className="meta-label"><i className="fa-solid fa-users"></i> Starring:</span>
-          <span id="starring"> {movie.starring || '-'}</span>
-        </div>
+        {/* ── UNIFIED SINGLE DETAILS BOX ── */}
+        <WatchDetailsCard
+          item={movie}
+          isSeries={false}
+          qualityLabel={bestQualityLabel}
+        />
 
         {/* ── ACTION BUTTONS: Watch Now opens separate player page, Direct Download downloads ── */}
         <div className="action-buttons">

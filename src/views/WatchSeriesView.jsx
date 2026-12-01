@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../AppContext';
 import { fetchExactVideoSize, probeVideoDuration, parseSizeFromUrl, getDownloadUrl, resolveMediaUrl } from '../utils/mediaUtils';
+import WatchDetailsCard, { WatchTitleHeader } from '../components/WatchDetailsCard';
 
 function getSeriesImageUrl(series, episodeImage = '') {
   const img = episodeImage || (series ? series.image : '') || '';
@@ -439,50 +440,17 @@ export default function WatchSeriesView({ seriesId }) {
           />
         </div>
 
-        {/* ── TITLE & FORMAT BADGE ── */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <h1 className="movie-title" id="title" style={{ margin: 0 }}>{series.title}</h1>
-          <span style={{
-            background: 'rgba(229, 9, 20, 0.18)',
-            color: 'var(--accent)',
-            border: '1px solid rgba(229, 9, 20, 0.4)',
-            padding: '4px 10px',
-            borderRadius: '6px',
-            fontSize: '12px',
-            fontWeight: 800,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}>
-            <i className="fa-solid fa-tv"></i> SERIES
-          </span>
-        </div>
+        {/* ── TITLE & RIGHT-END YEAR / SERIES BADGE ── */}
+        <WatchTitleHeader item={series} isSeries={true} />
 
-        {/* ── META GRID ── */}
-        <div className="meta-grid">
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-solid fa-language"></i> Language:</span>
-            <span id="language"> {series.language || '-'}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-regular fa-calendar-days"></i> Release:</span>
-            <span id="release"> {series.release || '-'}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-solid fa-list-ol"></i> Total Episodes:</span>
-            <span> {episodes.length} Episodes</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label"><i className="fa-solid fa-clapperboard"></i> Director:</span>
-            <span id="director"> {series.director || '-'}</span>
-          </div>
-        </div>
-
-        {/* Starring full-width */}
-        <div className="meta-item meta-item-full">
-          <span className="meta-label"><i className="fa-solid fa-users"></i> Starring:</span>
-          <span id="starring"> {series.starring || '-'}</span>
-        </div>
+        {/* ── UNIFIED SINGLE DETAILS BOX ── */}
+        <WatchDetailsCard
+          item={series}
+          isSeries={true}
+          episodes={episodes}
+          seasonsCount={seasons.length}
+          qualityLabel="1080p FHD"
+        />
 
         {/* ── STORYLINE ── */}
         <div className="story-container">
