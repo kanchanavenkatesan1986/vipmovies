@@ -48,8 +48,9 @@ export function WatchTitleHeader({ item, isSeries = false }) {
 }
 
 /**
- * Unified single-box details card for both Movie Watch and Series Watch pages.
- * Displays Language, Release, Duration, Genre, Director, Format/Episodes, and Starring.
+ * Compact, single-box details card for both Movie Watch and Series Watch pages.
+ * Keeps Language, Release, Duration, Genre, Director, Format/Episodes, and Starring
+ * in one slim, readable container.
  */
 export default function WatchDetailsCard({
   item,
@@ -80,10 +81,9 @@ export default function WatchDetailsCard({
     ? String(item.category).trim()
     : (displayType || '-');
 
-  const starringRaw = item.starring && String(item.starring).trim() ? String(item.starring).trim() : '';
-  const starringList = starringRaw && starringRaw !== '-'
-    ? starringRaw.split(',').map(s => s.trim()).filter(Boolean)
-    : [];
+  const starringValue = item.starring && String(item.starring).trim()
+    ? String(item.starring).trim()
+    : '-';
 
   const infoItems = isSeries
     ? [
@@ -165,63 +165,24 @@ export default function WatchDetailsCard({
 
   return (
     <section className="watch-details-card" aria-label={isSeries ? 'Series Details' : 'Movie Details'}>
-      {/* Card Top Bar */}
-      <div className="watch-details-top">
-        <span className="watch-details-heading">
-          <i className={`fa-solid ${isSeries ? 'fa-tv' : 'fa-circle-info'}`}></i>
-          <span>{isSeries ? 'Series Overview & Info' : 'Movie Overview & Info'}</span>
-        </span>
-
-        <div className="watch-details-tags">
-          {displayType && (
-            <span className="watch-detail-chip">
-              <i className="fa-solid fa-globe"></i> {displayType}
-            </span>
-          )}
-          {qualityLabel && (
-            <span className="watch-detail-chip accent">
-              <i className="fa-solid fa-bolt"></i> {qualityLabel}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Unified Specs Grid */}
       <div className="watch-details-grid">
         {infoItems.map((cell) => (
           <div className="watch-detail-cell" key={cell.id}>
-            <div className="watch-detail-icon">
-              <i className={cell.icon}></i>
-            </div>
-            <div className="watch-detail-content">
-              <span className="watch-detail-label">{cell.label}</span>
-              <span className="watch-detail-value" id={cell.id}>
-                {cell.value}
-              </span>
-            </div>
+            <i className={`${cell.icon} watch-detail-ico`} aria-hidden="true"></i>
+            <span className="watch-detail-label">{cell.label}:</span>
+            <span className="watch-detail-value" id={cell.id}>
+              {cell.value}
+            </span>
           </div>
         ))}
       </div>
 
-      {/* Starring / Cast Footer inside the same single box */}
       <div className="watch-details-cast">
-        <div className="watch-detail-icon cast">
-          <i className="fa-solid fa-users"></i>
-        </div>
-        <div className="watch-detail-content">
-          <span className="watch-detail-label">Starring / Cast</span>
-          <div className="watch-cast-list" id="starring">
-            {starringList.length > 0 ? (
-              starringList.map((actor, idx) => (
-                <span className="watch-cast-chip" key={`${actor}-${idx}`}>
-                  {actor}
-                </span>
-              ))
-            ) : (
-              <span className="watch-detail-value">-</span>
-            )}
-          </div>
-        </div>
+        <i className="fa-solid fa-users watch-detail-ico" aria-hidden="true"></i>
+        <span className="watch-detail-label">Starring:</span>
+        <span className="watch-detail-value" id="starring">
+          {starringValue}
+        </span>
       </div>
     </section>
   );

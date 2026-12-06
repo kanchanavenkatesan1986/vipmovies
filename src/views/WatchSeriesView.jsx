@@ -49,45 +49,20 @@ function EpisodeRow({ ep, series, onPlay }) {
   const epImgSrc = getSeriesImageUrl(series, ep.image);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        background: 'rgba(255, 255, 255, 0.03)',
-        border: '1px solid rgba(255, 255, 255, 0.09)',
-        borderRadius: '14px',
-        padding: '14px 18px',
-        gap: '16px',
-        flexWrap: 'wrap',
-        transition: 'all 0.25s ease',
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.2)'
-      }}
-    >
+    <div className="episode-row">
       {/* Left: Enlarged Thumbnail & Info */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: '1 1 280px', minWidth: 0 }}>
+      <div className="episode-main">
         
         {/* Enlarged Thumbnail Container (135px × 80px 16:9 widescreen) */}
         <div
+          className={`episode-thumb${hasClickUrl ? ' playable' : ''}`}
           onClick={() => hasClickUrl && onPlay(ep)}
-          style={{
-            position: 'relative',
-            width: '135px',
-            height: '80px',
-            borderRadius: '10px',
-            overflow: 'hidden',
-            background: '#101016',
-            flexShrink: 0,
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            cursor: hasClickUrl ? 'pointer' : 'default',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)'
-          }}
         >
           {epImgSrc ? (
             <img
               src={epImgSrc}
               alt={ep.title}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s ease' }}
+              className="episode-thumb-img"
               onError={(e) => {
                 const fallback = series?.image ? `/src/images/${(series.type || '').toLowerCase()}/${series.year || '2026'}/${series.image}` : '';
                 if (fallback && !e.target.src.endsWith(encodeURIComponent(series.image || ''))) {
@@ -98,104 +73,46 @@ function EpisodeRow({ ep, series, onPlay }) {
               }}
             />
           ) : (
-            <div
-              style={{
-                width: '100%',
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'rgba(255,255,255,0.4)',
-                fontSize: '22px'
-              }}
-            >
+            <div className="episode-thumb-placeholder">
               <i className="fa-solid fa-film"></i>
             </div>
           )}
 
           {/* Episode Number Badge */}
-          <span
-            style={{
-              position: 'absolute',
-              bottom: '5px',
-              left: '5px',
-              background: 'rgba(0, 0, 0, 0.82)',
-              backdropFilter: 'blur(4px)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              color: 'var(--accent, #ffd700)',
-              fontSize: '11px',
-              fontWeight: 800,
-              padding: '2px 6px',
-              borderRadius: '4px',
-              letterSpacing: '0.4px'
-            }}
-          >
+          <span className="episode-ep-badge">
             EP {ep.episodeNumber}
           </span>
         </div>
 
         {/* Title & Metadata Badges */}
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <h4
-            style={{
-              margin: '0 0 6px 0',
-              fontSize: '15px',
-              fontWeight: 700,
-              color: '#fff',
-              lineHeight: 1.35,
-              wordBreak: 'break-word'
-            }}
-          >
+        <div className="episode-info">
+          <h4 className="episode-title">
             {ep.title}
           </h4>
 
           {/* Metadata Badges (Season, Duration, Size, Quality) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-secondary)' }}>
-            <span style={{ fontWeight: 600 }}>
+          <div className="episode-meta-row">
+            <span className="episode-seq">
               S{ep.seasonNumber || 1} • Ep {ep.episodeNumber}
             </span>
 
             {/* Exact Duration Badge */}
             {(exactDuration || ep.duration) && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'rgba(255, 255, 255, 0.05)', padding: '2px 6px', borderRadius: '4px' }}>
-                <i className="fa-regular fa-clock" style={{ fontSize: '11px', color: 'var(--accent, #ffd700)' }}></i>
+              <span className="episode-dur-pill">
+                <i className="fa-regular fa-clock"></i>
                 <span>{exactDuration || ep.duration}</span>
               </span>
             )}
 
             {/* Exact Video Size from Cloudflare R2 CDN */}
             {exactSize && (
-              <span
-                className="quality-size-badge"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'rgba(255, 215, 0, 0.12)',
-                  border: '1px solid rgba(255, 215, 0, 0.28)',
-                  color: '#ffd700',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  fontWeight: 700
-                }}
-              >
+              <span className="quality-size-badge episode-size-pill">
                 <i className="fa-solid fa-hard-drive"></i> {exactSize}
               </span>
             )}
 
             {/* Quality Tag */}
-            <span
-              style={{
-                background: 'rgba(0, 230, 118, 0.12)',
-                border: '1px solid rgba(0, 230, 118, 0.25)',
-                color: '#00e676',
-                padding: '2px 6px',
-                borderRadius: '4px',
-                fontSize: '10px',
-                fontWeight: 800
-              }}
-            >
+            <span className="episode-qual-pill">
               1080p FHD
             </span>
           </div>
@@ -204,26 +121,15 @@ function EpisodeRow({ ep, series, onPlay }) {
       </div>
 
       {/* Right: Action Buttons (Play & Download target="_blank") */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+      <div className="episode-actions">
         {hasClickUrl ? (
           <>
             {/* Play Button -> Separate Player Page */}
             <button
               type="button"
-              className="quality-btn-play p720"
+              className="quality-btn-play p720 episode-action-btn"
               title={`Play Episode ${ep.episodeNumber} in Player`}
               onClick={() => onPlay(ep)}
-              style={{
-                border: 'none',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                fontSize: '12px',
-                fontWeight: 700
-              }}
             >
               <i className="fa-solid fa-play"></i>
               <span>Play</span>
@@ -231,37 +137,18 @@ function EpisodeRow({ ep, series, onPlay }) {
 
             {/* Download Button -> target="_blank" forces direct download via ?download=1 */}
             <a
-              className="quality-btn-down p720"
+              className="quality-btn-down p720 episode-action-btn"
               href={getDownloadUrl(ep.clickurl)}
               target="_blank"
               rel="noopener noreferrer"
               title={`Download Episode ${ep.episodeNumber}`}
-              style={{
-                textDecoration: 'none',
-                padding: '9px 16px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '7px',
-                fontSize: '12px',
-                fontWeight: 700
-              }}
             >
               <i className="fa-solid fa-download"></i>
               <span>Download</span>
             </a>
           </>
         ) : (
-          <span
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              color: 'var(--text-secondary)',
-              fontSize: '12px',
-              padding: '6px 12px',
-              borderRadius: '6px'
-            }}
-          >
+          <span className="quality-unavailable-tag">
             Unavailable
           </span>
         )}
@@ -459,16 +346,16 @@ export default function WatchSeriesView({ seriesId }) {
         </div>
 
         {/* ── EPISODES PLAYLIST SECTION ── */}
-        <div className="quality-box" style={{ marginTop: '24px' }}>
+        <div className="quality-box series-episodes-box">
           
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div className="series-episodes-header">
             <h3 className="quality-header" style={{ margin: 0 }}>
               <i className="fa-solid fa-list-ul"></i> Episodes &amp; Seasons ({episodes.length})
             </h3>
 
             {/* Season Selector Tabs */}
             {seasons.length > 1 && (
-              <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
+              <div className="season-tabs-bar">
                 {seasons.map(s => {
                   const sCount = episodes.filter(e => (Number(e.seasonNumber) || 1) === s).length;
                   const isCur = selectedSeason === s;
@@ -476,24 +363,11 @@ export default function WatchSeriesView({ seriesId }) {
                     <button
                       key={s}
                       type="button"
+                      className={`season-tab-btn${isCur ? ' active' : ''}`}
                       onClick={() => setSelectedSeason(s)}
-                      style={{
-                        background: isCur ? 'var(--accent)' : 'rgba(255,255,255,0.06)',
-                        color: isCur ? '#000' : '#fff',
-                        border: '1px solid ' + (isCur ? 'var(--accent)' : 'rgba(255,255,255,0.1)'),
-                        borderRadius: '8px',
-                        padding: '6px 14px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        whiteSpace: 'nowrap'
-                      }}
                     >
                       Season {s}
-                      <span style={{ fontSize: '10px', opacity: 0.8 }}>({sCount})</span>
+                      <span className="season-tab-count">({sCount})</span>
                     </button>
                   );
                 })}
@@ -503,14 +377,14 @@ export default function WatchSeriesView({ seriesId }) {
 
           {/* Empty Episodes Message */}
           {seasonEpisodes.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '36px 16px', background: 'rgba(0,0,0,0.25)', borderRadius: '12px', border: '1px dashed rgba(255,255,255,0.1)' }}>
-              <i className="fa-solid fa-tv" style={{ fontSize: '32px', color: 'var(--text-secondary)', marginBottom: '10px' }}></i>
-              <p style={{ margin: 0, fontSize: '14px', color: 'var(--text-secondary)' }}>
+            <div className="series-episodes-empty">
+              <i className="fa-solid fa-tv"></i>
+              <p>
                 No episodes currently available for Season {selectedSeason}. Check back soon!
               </p>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="series-episodes-list">
               {seasonEpisodes.map((ep) => (
                 <EpisodeRow
                   key={ep.episodeId}
