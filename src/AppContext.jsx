@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { isAnimeRecord } from './utils/animeUtils';
 
 const AppContext = createContext();
 
@@ -386,11 +387,14 @@ export const AppProvider = ({ children }) => {
     setIsAdLoading(false);
   };
 
-  // Helper to determine watch URL (series vs movie)
+  // Helper to determine watch URL (anime vs series vs movie)
   const getWatchUrl = (movie) => {
     if (!movie) return '/home';
     const id = typeof movie === 'object' ? (movie.id || movie.movieId) : movie;
     const target = typeof movie === 'object' ? movie : movies.find(m => String(m.id || m.movieId).trim() === String(id).trim());
+    if (target && isAnimeRecord(target)) {
+      return `/watch-anime.html?id=${encodeURIComponent(id)}`;
+    }
     const isSeries = target && (target.contentType === 'series' || (Array.isArray(target.episodes) && target.episodes.length > 0));
     return isSeries
       ? `/watch-series.html?id=${encodeURIComponent(id)}`
@@ -413,13 +417,16 @@ export const AppProvider = ({ children }) => {
 
     setIsAdLoading(true);
 
+    const isAnime = isAnimeRecord(targetMovie);
     const isSeries = targetMovie.contentType === 'series' ||
       (Array.isArray(targetMovie.episodes) && targetMovie.episodes.length > 0);
 
     // Target URL uses ?reward= so Android WebView shouldOverrideUrlLoading catches it
-    const rewardUrl = isSeries
-      ? `/watch-series.html?reward=${encodeURIComponent(id)}`
-      : `/watch?reward=${encodeURIComponent(id)}`;
+    const rewardUrl = isAnime
+      ? `/watch-anime.html?reward=${encodeURIComponent(id)}`
+      : (isSeries
+          ? `/watch-series.html?reward=${encodeURIComponent(id)}`
+          : `/watch?reward=${encodeURIComponent(id)}`);
 
     // Persist unlock synchronously
     unlockMovie(id);

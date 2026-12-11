@@ -21,14 +21,21 @@ function resolveDisplayYear(item) {
 export function WatchTitleHeader({ item, isSeries = false }) {
   if (!item) return null;
   const displayYear = resolveDisplayYear(item);
+  const isAnime = String(item.type || '').toLowerCase() === 'anime' || String(item.id || '').toLowerCase().startsWith('tamil-anime');
 
   return (
     <div className="watch-title-row">
       <h1 className="movie-title" id="title">
         {item.title}
       </h1>
-      {(isSeries || displayYear) && (
+      {(isAnime || isSeries || displayYear) && (
         <div className="watch-title-badges">
+          {isAnime && (
+            <span className="watch-anime-badge">
+              <i className="fa-solid fa-dragon"></i>
+              <span>ANIME</span>
+            </span>
+          )}
           {isSeries && (
             <span className="watch-series-badge">
               <i className="fa-solid fa-tv"></i>

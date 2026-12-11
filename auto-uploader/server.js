@@ -33,7 +33,32 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/posters', express.static(path.join(__dirname, 'posters')));
 app.use('/tamil', express.static(path.join(__dirname, '..', 'tamil')));
 app.use('/hollywood', express.static(path.join(__dirname, '..', 'hollywood')));
+app.use('/anime', express.static(path.join(__dirname, '..', 'anime')));
 app.use('/src/images', express.static(path.join(__dirname, '..', 'public', 'src', 'images')));
+
+function resolveCatalogTarget(categoryOrTable, year = '2026') {
+  const raw = String(categoryOrTable || 'tamil').toLowerCase().trim();
+  if (raw === 'anime' || raw === 'tamil_anime' || raw === 'tamil-anime') {
+    return {
+      category: 'anime',
+      year: String(year || '2026').trim(),
+      table: 'tamil_anime',
+      r2Prefix: 'anime/',
+      idPrefix: 'tamil-anime',
+      catalogFile: path.join(__dirname, 'catalogs', 'tamil_anime.json')
+    };
+  }
+  const cat = raw.includes('_') ? raw.split('_')[0] : raw;
+  const yr = raw.includes('_') ? (raw.split('_')[1] || String(year || '2026').trim()) : String(year || '2026').trim();
+  return {
+    category: cat,
+    year: yr,
+    table: `${cat}_${yr}`,
+    r2Prefix: `${cat}/${yr}/`,
+    idPrefix: `${cat}-${yr}`,
+    catalogFile: path.join(__dirname, 'catalogs', `${cat}_${yr}.json`)
+  };
+}
 
 let activeClients = [];
 
@@ -54,12 +79,12 @@ wss.on('connection', (ws) => {
     try {
       const msg = JSON.parse(msgStr);
       if (msg.type === 'get-catalog') {
-        const cat = (msg.category || 'tamil').toLowerCase().trim();
-        const yr = String(msg.year || '2026').trim();
-        const targetFile = path.join(__dirname, 'catalogs', `${cat}_${yr}.json`);
-        if (fs.existsSync(targetFile)) {
-          const list = JSON.parse(fs.readFileSync(targetFile, 'utf8'));
+        const resolved = resolveCatalogTarget(msg.category || 'tamil', msg.year || '2026');
+        if (fs.existsSync(resolved.catalogFile)) {
+          const list = JSON.parse(fs.readFileSync(resolved.catalogFile, 'utf8'));
           ws.send(JSON.stringify({ type: 'catalog-init', data: list }));
+        } else if (resolved.category === 'anime') {
+          ws.send(JSON.stringify({ type: 'catalog-init', data: [] }));
         }
       }
     } catch (e) {}
@@ -111,17 +136,21 @@ app.post('/api/stop', (req, res) => {
 
 app.get('/api/catalog', (req, res) => {
   const { category, year = '2026', table } = req.query;
-  const targetCategory = category || (table ? table.split('_')[0] : null);
+  const lookupKey = table || category;
 
-  if (targetCategory) {
-    const catFile = path.join(__dirname, 'catalogs', `${targetCategory.toLowerCase()}_${year}.json`);
-    if (fs.existsSync(catFile)) {
+  if (lookupKey) {
+    const resolved = resolveCatalogTarget(lookupKey, year);
+    if (fs.existsSync(resolved.catalogFile)) {
       try {
-        return res.json(JSON.parse(fs.readFileSync(catFile, 'utf8')));
+        return res.json(JSON.parse(fs.readFileSync(resolved.catalogFile, 'utf8')));
       } catch (e) {}
+    }
+    if (resolved.category === 'anime') {
+      return res.json([]);
     }
   }
 
+  const targetCategory = category || (table ? table.split('_')[0] : null);
   const catPath = path.join(__dirname, 'movies_catalog_2026.json');
   try {
     if (fs.existsSync(catPath)) {
@@ -142,10 +171,11 @@ app.get('/api/catalog', (req, res) => {
  */
 app.post('/api/scan-r2-catalog', async (req, res) => {
   const { category = 'hollywood', year = '2026', urlMode = 'path', autoSyncD1 = true } = req.body;
-  const prefix = `${category.toLowerCase()}/${year}/`;
-  const table = `${category.toLowerCase()}_${year}`;
+  const resolved = resolveCatalogTarget(category, year);
+  const prefix = resolved.r2Prefix;
+  const table = resolved.table;
 
-  broadcast('log', `[R2 BULK SCAN] Scanning all folders in Cloudflare R2 under "${prefix}"...`);
+  broadcast('log', `[R2 BULK SCAN] Scanning all folders in Cloudflare R2 under "${prefix}" (D1: ${table})...`);
   broadcast('status', 'Running');
 
   try {
@@ -157,7 +187,9 @@ app.post('/api/scan-r2-catalog', async (req, res) => {
     broadcast('log', `[R2 BULK SCAN] Discovered ${folders.length} folders in R2! Mapping titles...`);
 
     const dbMovies = await d1.getMovies(table);
-    const catPath = path.join(__dirname, 'movies_catalog_2026.json');
+    const catPath = fs.existsSync(resolved.catalogFile)
+      ? resolved.catalogFile
+      : (resolved.category === 'anime' ? resolved.catalogFile : path.join(__dirname, 'movies_catalog_2026.json'));
     let catalog = [];
     if (fs.existsSync(catPath)) {
       try { catalog = JSON.parse(fs.readFileSync(catPath, 'utf8')); } catch (e) {}
@@ -184,14 +216,14 @@ app.post('/api/scan-r2-catalog', async (req, res) => {
 
       const rawName = matchingDb?.title || f.name.replace(/-/g, ' ');
       const cleanTitle = cleanMovieTitle(rawName); // ONLY CLEAN TITLE! NO YEAR!
-      const id = matchingDb?.id || `${category.toLowerCase()}-${year}-${String(processedCount).padStart(5, '0')}`;
+      const id = matchingDb?.id || `${resolved.idPrefix}-${String(processedCount).padStart(5, '0')}`;
 
-      const savedPosterName = await downloadAndSavePoster(null, category, year, cleanTitle);
+      const savedPosterName = await downloadAndSavePoster(null, resolved.category, year, cleanTitle);
 
       const enriched = await buildMetadata({
         title: cleanTitle,
         year,
-        category,
+        category: resolved.category,
         language: 'Tamil',
         isSeries: r2Data.isSeries,
         downloadPageInfo: { duration: r2Data.isSeries ? `${r2Data.episodes.length} Episodes` : '02:00:00 min' }
@@ -214,7 +246,7 @@ app.post('/api/scan-r2-catalog', async (req, res) => {
         p1080: r2Data.sources.p1080 || '',
         created_at: matchingDb?.created_at || enriched.created_at,
         status: 'active',
-        type: category.toLowerCase(),
+        type: resolved.category,
         contentType: r2Data.isSeries ? 'series' : 'movie',
         episodes: r2Data.episodes || []
       };
@@ -236,7 +268,9 @@ app.post('/api/scan-r2-catalog', async (req, res) => {
     }
 
     const updatedCatalog = Array.from(catalogMap.values());
-    fs.writeFileSync(catPath, JSON.stringify(updatedCatalog, null, 2), 'utf8');
+    const catDir = path.dirname(resolved.catalogFile);
+    if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
+    fs.writeFileSync(resolved.catalogFile, JSON.stringify(updatedCatalog, null, 2), 'utf8');
 
     broadcast('status', 'Idle');
     broadcast('log', `\n[R2 BULK SCAN COMPLETE] Successfully mapped ${processedCount} titles from R2! Synced: ${syncedCount}`);
@@ -255,16 +289,15 @@ app.post('/api/scan-r2-catalog', async (req, res) => {
  */
 app.post('/api/sync-d1-replace', async (req, res) => {
   const { table = 'tamil_2026' } = req.body;
-  const category = table.split('_')[0].toLowerCase().trim();
-  const year = table.split('_')[1] || '2026';
+  const resolved = resolveCatalogTarget(table);
+  const category = resolved.category;
 
   let catalog = [];
-  const dedicatedCatFile = path.join(__dirname, 'catalogs', `${category}_${year}.json`);
-  if (fs.existsSync(dedicatedCatFile)) {
+  if (fs.existsSync(resolved.catalogFile)) {
     try {
-      catalog = JSON.parse(fs.readFileSync(dedicatedCatFile, 'utf8'));
+      catalog = JSON.parse(fs.readFileSync(resolved.catalogFile, 'utf8'));
     } catch (e) {}
-  } else {
+  } else if (category !== 'anime') {
     const legacyPath = path.join(__dirname, 'movies_catalog_2026.json');
     if (fs.existsSync(legacyPath)) {
       try {
@@ -273,9 +306,13 @@ app.post('/api/sync-d1-replace', async (req, res) => {
     }
   }
 
-  // STRICT FILTER: ONLY take records matching this category! NEVER mix Hollywood and Tamil!
+  // STRICT FILTER: ONLY take records matching this category! NEVER mix Hollywood, Tamil, or Anime!
   const filteredCatalog = catalog.filter(i => {
-    const catMatch = (i.type && i.type.toLowerCase() === category) || (i.id && i.id.toLowerCase().startsWith(category));
+    const itemType = (i.type || '').toLowerCase();
+    const itemId = (i.id || '').toLowerCase();
+    const catMatch = category === 'anime'
+      ? (itemType === 'anime' || itemId.startsWith('tamil-anime') || itemId.startsWith('anime-'))
+      : (itemType === category || itemId.startsWith(category));
     const isReal = isValidMovieTitle(i.title);
     return catMatch && isReal;
   });
@@ -287,16 +324,16 @@ app.post('/api/sync-d1-replace', async (req, res) => {
   try {
     const d1 = new D1Client();
     broadcast('log', `\n======================================================`);
-    broadcast('log', `[D1 REPLACE ALL] Clean 0 & Full Table Replace for "${table}"`);
+    broadcast('log', `[D1 REPLACE ALL] Clean 0 & Full Table Replace for "${resolved.table}"`);
     broadcast('log', `Target: ONLY ${category.toUpperCase()} records (${filteredCatalog.length} items). Cross-category records strictly excluded!`);
     broadcast('log', `======================================================`);
 
-    const result = await d1.clearAndReplaceTable(table, filteredCatalog, (msg) => {
+    const result = await d1.clearAndReplaceTable(resolved.table, filteredCatalog, (msg) => {
       broadcast('log', `[D1 REPLACE] ${msg}`);
     });
 
-    broadcast('log', `[D1 REPLACE COMPLETE] ✓ Table "${table}" cleanly re-populated with ${result.count} pure ${category} records!`);
-    res.json({ success: true, count: result.count, table });
+    broadcast('log', `[D1 REPLACE COMPLETE] ✓ Table "${resolved.table}" cleanly re-populated with ${result.count} pure ${category} records!`);
+    res.json({ success: true, count: result.count, table: resolved.table });
   } catch (err) {
     broadcast('log', `[D1 REPLACE ERROR] ${err.message}`);
     res.status(500).json({ error: err.message });
@@ -308,24 +345,28 @@ app.post('/api/sync-d1-replace', async (req, res) => {
  */
 app.post('/api/clean-dirty-records', async (req, res) => {
   const { table = 'tamil_2026' } = req.body;
-  const category = table.split('_')[0].toLowerCase().trim();
+  const resolved = resolveCatalogTarget(table);
+  const category = resolved.category;
   const d1 = new D1Client();
 
-  broadcast('log', `[D1 CLEAN DIRTY] Scanning "${table}" for foreign or junk records...`);
+  broadcast('log', `[D1 CLEAN DIRTY] Scanning "${resolved.table}" for foreign or junk records...`);
   try {
-    const list = await d1.getMovies(table);
-    const dirty = list.filter(i => 
-      !i.id.startsWith(category) || 
-      !isValidMovieTitle(i.title)
-    );
+    const list = await d1.getMovies(resolved.table);
+    const dirty = list.filter(i => {
+      const itemId = String(i.id || '').toLowerCase();
+      const validPrefix = category === 'anime'
+        ? (itemId.startsWith('tamil-anime') || itemId.startsWith('anime-') || String(i.type || '').toLowerCase() === 'anime')
+        : itemId.startsWith(category);
+      return !validPrefix || !isValidMovieTitle(i.title);
+    });
 
-    broadcast('log', `[D1 CLEAN DIRTY] Found ${dirty.length} dirty/foreign records to purge from "${table}".`);
+    broadcast('log', `[D1 CLEAN DIRTY] Found ${dirty.length} dirty/foreign records to purge from "${resolved.table}".`);
     let deleted = 0;
     for (const item of dirty) {
-      await d1.deleteMovie(table, item.id);
+      await d1.deleteMovie(resolved.table, item.id);
       deleted++;
     }
-    broadcast('log', `[D1 CLEAN DIRTY COMPLETE] ✓ Purged ${deleted} dirty records from "${table}".`);
+    broadcast('log', `[D1 CLEAN DIRTY COMPLETE] ✓ Purged ${deleted} dirty records from "${resolved.table}".`);
     res.json({ success: true, purged: deleted, remaining: list.length - deleted });
   } catch (err) {
     broadcast('log', `[D1 CLEAN DIRTY ERROR] ${err.message}`);

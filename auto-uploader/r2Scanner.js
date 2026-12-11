@@ -48,18 +48,23 @@ async function inspectR2Folder(r2, folderPrefix, urlMode = 'path', isSeries = fa
       // Process as Series
       const episodes = videoObjects.map((obj, idx) => {
         const name = obj.filename || obj.key.split('/').pop() || '';
+        const sePairMatch = name.match(/\bS(\d{1,2})[_\s]*E(\d{1,3})\b/i);
 
-        const epMatch = name.match(/[_\s\(\[]Epi?(?:sode)?[_\s\(\[]*(\d+)/i)
-          || name.match(/(?:epi?|episode)[_\s]*(\d+)/i)
-          || name.match(/S\d+[_\s]*E(\d+)/i)
-          || name.match(/\bE(\d{1,3})\b/i)
-          || name.match(/\b(\d{1,3})\.mp4$/i)
-          || [null, idx + 1];
+        const epMatch = sePairMatch
+          ? [sePairMatch[0], sePairMatch[2]]
+          : (name.match(/[_\s\(\[]Epi?(?:sode)?[_\s\(\[]*(\d+)/i)
+            || name.match(/(?:epi?|episode)[_\s]*(\d+)/i)
+            || name.match(/S\d+[_\s]*E(\d+)/i)
+            || name.match(/\bE(\d{1,3})\b/i)
+            || name.match(/\b(\d{1,3})\.mp4$/i)
+            || [null, idx + 1]);
         const epNum = parseInt(epMatch[1], 10) || (idx + 1);
 
-        const seasonMatch = name.match(/[_\s\(\[]Season[_\s\(\[]*(\d+)/i)
-          || name.match(/(?:season|s)[_\s]*(\d+)/i)
-          || [null, 1];
+        const seasonMatch = sePairMatch
+          ? [sePairMatch[0], sePairMatch[1]]
+          : (name.match(/[_\s\(\[]Season[_\s\(\[]*(\d+)/i)
+            || name.match(/\b(?:season|s)[_\s]*(\d+)/i)
+            || [null, 1]);
         const seasonNum = parseInt(seasonMatch[1], 10) || 1;
 
         return {

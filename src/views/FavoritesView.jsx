@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../AppContext';
+import { isAnimeRecord } from '../utils/animeUtils';
 
 function getImageUrl(movie) {
   if (!movie) return '';
@@ -13,19 +14,44 @@ function getImageUrl(movie) {
 
 export default function FavoritesView() {
   const { favorites, removeFromFavorites, clearAllFavorites, openMoviePreview, getWatchUrl } = useApp();
+  const [filterTab, setFilterTab] = useState('all');
 
   const hasFavorites = favorites && favorites.length > 0;
+  const filteredFavorites = useMemo(() => {
+    if (!hasFavorites) return [];
+    if (filterTab === 'anime') return favorites.filter(isAnimeRecord);
+    if (filterTab === 'movies') return favorites.filter(item => !isAnimeRecord(item));
+    return favorites;
+  }, [favorites, hasFavorites, filterTab]);
 
   return (
     <>
       {/* Hero Banner */}
       <div className="page-hero">
         <h1><i className="fa-solid fa-heart"></i> My Favorites</h1>
-        <p>Your saved movies, always available offline</p>
+        <p>Your saved movies &amp; Tamil anime, always available offline</p>
       </div>
 
       {/* Actions Row */}
       <div className="fav-actions">
+        {hasFavorites && (
+          <div className="anime-mini-tabs">
+            {[
+              { key: 'all', label: 'All' },
+              { key: 'movies', label: 'Movies' },
+              { key: 'anime', label: 'Anime' }
+            ].map(t => (
+              <button
+                key={t.key}
+                type="button"
+                className={`anime-mini-tab-btn${filterTab === t.key ? ' active' : ''}`}
+                onClick={() => setFilterTab(t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
         {hasFavorites && (
           <button className="btn-clear" onClick={clearAllFavorites}>
             <i className="fa-solid fa-trash-can"></i> Clear All
@@ -36,18 +62,18 @@ export default function FavoritesView() {
       {/* Result Count */}
       {hasFavorites && (
         <div id="resultCount" className="result-count" style={{ display: 'inline-block' }}>
-          {favorites.length} Saved
+          {filteredFavorites.length} Saved
         </div>
       )}
 
       {/* Movies Grid */}
       {hasFavorites ? (
         <div id="favGrid" className="movies-grid">
-          {favorites.map(fav => {
+          {filteredFavorites.map(fav => {
             const movie = fav;
             const isComingSoon = (movie.status || '').toLowerCase() === 'coming soon';
             const movieType = (movie.type || '').toLowerCase();
-            const movieYear = movie.year || '';
+            const isAnime = isAnimeRecord(movie);
             return (
               <div key={fav.movieId} className="fav-card-wrapper">
                 <a
@@ -64,13 +90,13 @@ export default function FavoritesView() {
                         alt={movie.title || 'Movie'}
                         loading="lazy"
                       />
-                      <span className="list-card-badge">{movie.year || '-'}</span>
+                      <span className="list-card-badge">{isAnime ? 'ANIME' : (movie.year || '-')}</span>
                       {isComingSoon && <span className="coming-soon-badge">Coming Soon</span>}
                     </div>
                     <div className="list-card-details">
                       <h3 className="list-card-title">{movie.title || 'Unknown'}</h3>
                       <p className="list-card-info">
-                        {movieType ? movieType.charAt(0).toUpperCase() + movieType.slice(1) : '-'}
+                        {isAnime ? 'Tamil Anime' : (movieType ? movieType.charAt(0).toUpperCase() + movieType.slice(1) : '-')}
                       </p>
                     </div>
                   </div>

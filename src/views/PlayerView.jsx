@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import { useApp } from '../AppContext';
+import { isAnimeRecord } from '../utils/animeUtils';
 import AdvancedVideoPlayer from '../components/player/AdvancedVideoPlayer';
 import './PlayerView.css';
 
@@ -122,9 +123,11 @@ export default function PlayerView({ movieId, episodeId, initialQuality = 'auto'
   const handleGoBack = useCallback(() => {
     if (baseRecord) {
       const id = baseRecord.id || baseRecord.movieId;
-      const returnUrl = isSeries
-        ? `/watch-series.html?id=${encodeURIComponent(id)}`
-        : `/watch-movie.html?id=${encodeURIComponent(id)}`;
+      const returnUrl = isAnimeRecord(baseRecord)
+        ? `/watch-anime.html?id=${encodeURIComponent(id)}`
+        : (isSeries
+            ? `/watch-series.html?id=${encodeURIComponent(id)}`
+            : `/watch-movie.html?id=${encodeURIComponent(id)}`);
       window.history.pushState(null, '', returnUrl);
       window.dispatchEvent(new PopStateEvent('popstate'));
     } else if (window.history.length > 1) {

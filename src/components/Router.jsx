@@ -3,6 +3,8 @@ import HomeView from '../views/HomeView';
 import WatchView from '../views/WatchView';
 import WatchMovieView from '../views/WatchMovieView';
 import WatchSeriesView from '../views/WatchSeriesView';
+import AnimeListView from '../views/AnimeListView';
+import WatchAnimeView from '../views/WatchAnimeView';
 import PlayerView from '../views/PlayerView';
 import SearchView from '../views/SearchView';
 import YearsView from '../views/YearsView';
@@ -146,6 +148,13 @@ export default function Router() {
     case 'watch-series':
     case 'watch-series.html':
       return <WatchSeriesView seriesId={route.params.reward || route.params.id} />;
+    case 'watch-anime':
+    case 'watch-anime.html':
+      return <WatchAnimeView animeId={route.params.reward || route.params.id} />;
+    case 'anime':
+    case 'anime-list':
+    case 'anime.html':
+      return <AnimeListView initialFilter={route.params.filter || 'all'} />;
     case 'player':
     case 'play':
       return (
@@ -162,6 +171,9 @@ export default function Router() {
     case 'years':
       return <YearsView />;
     case 'list':
+      if ((route.params.type || '').toLowerCase().trim() === 'anime') {
+        return <AnimeListView initialFilter={route.params.filter || 'all'} />;
+      }
       return <ListView type={route.params.type} year={route.params.year} />;
     case 'filter':
       return <SearchView />;

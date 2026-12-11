@@ -6,6 +6,7 @@ const { D1Client } = require('./d1Client');
 const { cleanMovieTitle, isValidMovieTitle, buildMetadata } = require('./metadataHelper');
 const { inspectR2Folder, generateEpisodeId } = require('./r2Scanner');
 const { downloadAndSavePoster, downloadAndSaveEpisodePoster } = require('./posterDownloader');
+const { startAnimePipeline, requestStopAnimePipeline } = require('./animeScraper');
 
 const HISTORY_FILE = path.join(__dirname, 'history.json');
 const CATALOG_FILE = path.join(__dirname, 'movies_catalog_2026.json');
@@ -64,6 +65,7 @@ let shouldStop = false;
 
 function stopPipeline() {
   shouldStop = true;
+  requestStopAnimePipeline();
 }
 
 function slugify(rawText) {
@@ -320,6 +322,17 @@ async function startPipeline(userConfig = {}, broadcast = console.log) {
 
   isRunning = true;
   shouldStop = false;
+
+  // Dispatch WatchAnimeWorld Tamil anime pipeline automatically when sourceUrl targets watchanimeworld.ro
+  if (userConfig.sourceUrl && userConfig.sourceUrl.toLowerCase().includes('watchanimeworld.ro')) {
+    try {
+      await startAnimePipeline(userConfig, broadcast);
+    } finally {
+      isRunning = false;
+      shouldStop = false;
+    }
+    return;
+  }
 
   const history = loadHistory();
   const r2 = new R2Client(userConfig);

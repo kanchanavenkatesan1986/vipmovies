@@ -1,15 +1,6 @@
 import React from 'react';
 import { useApp } from '../AppContext';
-
-function getMovieImageUrl(movie) {
-  if (!movie) return '';
-  const img = movie.image || '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (movie.type || '').toLowerCase();
-  const year = movie.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
-}
+import { isAnimeRecord, parseEpisodesList, resolveCatalogImage } from '../utils/animeUtils';
 
 export default function MovieUnlockModal() {
   const { previewMovie, closeMoviePreview, triggerRewardedAd, isAdLoading } = useApp();
@@ -17,10 +8,14 @@ export default function MovieUnlockModal() {
   if (!previewMovie) return null;
 
   const isComingSoon = previewMovie.status && previewMovie.status.toLowerCase() === 'coming soon';
-  const isSeries = previewMovie.contentType === 'series' || (Array.isArray(previewMovie.episodes) && previewMovie.episodes.length > 0);
+  const episodes = parseEpisodesList(previewMovie);
+  const isAnime = isAnimeRecord(previewMovie);
+  const isSeries = previewMovie.contentType === 'series' || episodes.length > 0;
   const movieType = (previewMovie.type || '').toLowerCase();
-  const normalizedType = isSeries ? 'Series' : (movieType ? movieType.charAt(0).toUpperCase() + movieType.slice(1) : 'Movie');
-  const posterUrl = getMovieImageUrl(previewMovie);
+  const normalizedType = isAnime
+    ? 'Tamil Anime'
+    : (isSeries ? 'Series' : (movieType ? movieType.charAt(0).toUpperCase() + movieType.slice(1) : 'Movie'));
+  const posterUrl = resolveCatalogImage(previewMovie);
 
   return (
     <div className="glass-modal-backdrop" onClick={closeMoviePreview}>
@@ -29,8 +24,15 @@ export default function MovieUnlockModal() {
         {/* Top Header bar with Close Button */}
         <div className="glass-modal-header">
           <div className="glass-modal-title-group">
-            <span className="glass-badge-type" style={isSeries ? { background: 'rgba(229,9,20,0.2)', color: 'var(--accent)', border: '1px solid rgba(229,9,20,0.3)' } : {}}>
-              <i className={`fa-solid ${isSeries ? 'fa-tv' : 'fa-clapperboard'}`} style={{ marginRight: '5px', fontSize: '9px' }}></i>
+            <span
+              className="glass-badge-type"
+              style={
+                isAnime
+                  ? { background: 'rgba(16,185,129,0.2)', color: '#34d399', border: '1px solid rgba(16,185,129,0.35)' }
+                  : (isSeries ? { background: 'rgba(229,9,20,0.2)', color: 'var(--accent)', border: '1px solid rgba(229,9,20,0.3)' } : {})
+              }
+            >
+              <i className={`fa-solid ${isAnime ? 'fa-dragon' : (isSeries ? 'fa-tv' : 'fa-clapperboard')}`} style={{ marginRight: '5px', fontSize: '9px' }}></i>
               {normalizedType}
             </span>
             <span className="glass-badge-year">
@@ -72,6 +74,11 @@ export default function MovieUnlockModal() {
                 <i className="fa-regular fa-clock"></i> {previewMovie.duration}
               </span>
             )}
+            {isAnime && episodes.length > 0 && (
+              <span className="glass-pill">
+                <i className="fa-solid fa-layer-group"></i> {episodes.length} Eps
+              </span>
+            )}
             <span className="glass-pill highlight">
               <i className="fa-solid fa-film"></i> HD 1080p
             </span>
@@ -103,7 +110,7 @@ export default function MovieUnlockModal() {
                 {isAdLoading ? (
                   <><i className="fa-solid fa-spinner fa-spin"></i> Preparing Ad...</>
                 ) : (
-                  <><i className="fa-solid fa-play"></i> Watch Ad to Unlock {isSeries ? 'Series' : 'Movie'}</>
+                  <><i className="fa-solid fa-play"></i> Watch Ad to Unlock {isAnime ? 'Anime' : (isSeries ? 'Series' : 'Movie')}</>
                 )}
               </button>
             )}

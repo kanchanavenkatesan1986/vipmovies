@@ -154,15 +154,15 @@ export default function MovieFormModal({
       setTargetTable(table);
 
       // Default new movie ID is always position #1 (00001)
-      const defaultId = `${dbType}-${yr}-00001`;
+      const defaultId = `${table.replace(/_/g, '-')}-00001`;
       setFormData({
         id: defaultId,
         title: '',
         image: '',
         release: '',
-        language: dbType === 'tamil' ? 'Tamil' : 'English',
+        language: (dbType === 'tamil' || dbType === 'anime') ? 'Tamil' : 'English',
         year: yr,
-        category: 'Action',
+        category: dbType === 'anime' ? 'Anime' : 'Action',
         duration: '',
         director: '',
         starring: '',
@@ -173,7 +173,7 @@ export default function MovieFormModal({
         created_at: new Date().toISOString().split('T')[0],
         type: dbType,
         status: 'active',
-        contentType: 'movie',
+        contentType: dbType === 'anime' ? 'series' : 'movie',
         episodes: []
       });
     }
@@ -184,12 +184,13 @@ export default function MovieFormModal({
   // Handle Type or Year changes in Create mode
   const handleTypeOrYearChange = (newType, newYear) => {
     const table = getMovieTable(newType, newYear);
+    const idPrefix = table.replace(/_/g, '-');
     setTargetTable(table);
     setFormData(prev => ({
       ...prev,
       type: newType,
       year: newYear,
-      id: `${newType}-${newYear}-00001`
+      id: `${idPrefix}-00001`
     }));
   };
 
@@ -330,6 +331,7 @@ export default function MovieFormModal({
                   >
                     <option value="tamil">Tamil</option>
                     <option value="hollywood">Hollywood</option>
+                    <option value="anime">Tamil Anime</option>
                   </select>
                 )}
               </div>

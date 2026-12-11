@@ -141,6 +141,9 @@ export default function App() {
           <a onClick={() => navigateTo('home')} className={`nav-link ${currentPath === 'home' ? 'active' : ''}`} style={{ cursor: 'pointer' }}>
             <i className="fa-solid fa-house"></i> Home
           </a>
+          <a onClick={() => navigateTo('anime')} className={`nav-link ${currentPath === 'anime' || currentPath === 'anime-list' ? 'active' : ''}`} style={{ cursor: 'pointer' }}>
+            <i className="fa-solid fa-dragon" style={{ color: '#10b981' }}></i> Tamil Anime
+          </a>
           <a 
             href="app://downloads" 
             onClick={openDownloadManager} 
@@ -181,9 +184,20 @@ export default function App() {
           onClick={(e) => switchNav(e, 'home')}
           style={{ cursor: 'pointer' }}
         />
-        <a href="/search" onClick={(e) => switchNav(e, 'search')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <img src="/m-image/Search icon.png" className="search" alt="Search" />
-        </a>
+        <div className="header-right-actions">
+          <a
+            href="/anime"
+            onClick={(e) => switchNav(e, 'anime')}
+            className={`header-anime-pill${currentPath === 'anime' || currentPath === 'anime-list' ? ' active' : ''}`}
+            title="Tamil Anime Grid"
+          >
+            <i className="fa-solid fa-dragon"></i>
+            <span>Anime</span>
+          </a>
+          <a href="/search" onClick={(e) => switchNav(e, 'search')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img src="/m-image/Search icon.png" className="search" alt="Search" />
+          </a>
+        </div>
       </div>
 
       {/* Main View Router */}

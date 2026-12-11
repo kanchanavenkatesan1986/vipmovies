@@ -75,13 +75,15 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
     if (!force) setLoading(true);
     try {
       let tablesToFetch = [];
-      if (selectedType && selectedYear) {
+      const normSelectedType = selectedType ? displayToDbType(selectedType) : '';
+      if (normSelectedType === 'anime') {
+        tablesToFetch = ['tamil_anime'];
+      } else if (selectedType && selectedYear) {
         tablesToFetch = [getMovieTable(selectedType, selectedYear)];
       } else if (selectedType) {
-        const norm = displayToDbType(selectedType);
-        tablesToFetch = VALID_TABLES.filter(t => t.startsWith(`${norm}_`));
+        tablesToFetch = VALID_TABLES.filter(t => t.startsWith(`${normSelectedType}_`));
       } else if (selectedYear) {
-        tablesToFetch = VALID_TABLES.filter(t => t.endsWith(`_${selectedYear}`));
+        tablesToFetch = VALID_TABLES.filter(t => t.endsWith(`_${selectedYear}`) || t === 'tamil_anime');
       } else {
         tablesToFetch = VALID_TABLES.filter(t => t !== 'slider');
       }
@@ -184,6 +186,10 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
       result = result.filter(m => (m.category || '').toLowerCase().includes(catLower));
     }
 
+    if (selectedYear && (!selectedType || displayToDbType(selectedType) === 'anime')) {
+      result = result.filter(m => String(m.year || '').trim() === selectedYear);
+    }
+
     if (selectedLanguage) {
       result = result.filter(m => (m.language || '').toLowerCase() === selectedLanguage.toLowerCase());
     }
@@ -206,7 +212,7 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
       const dateB = b.created_at || '';
       return dateB.localeCompare(dateA);
     });
-  }, [allMovies, searchText, selectedContentType, selectedStatus, selectedCategory, selectedLanguage]);
+  }, [allMovies, searchText, selectedContentType, selectedStatus, selectedCategory, selectedLanguage, selectedYear, selectedType]);
 
   // Pagination calculation
   const totalRecords = filteredMovies.length;
@@ -303,7 +309,7 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
       // Instantly show in admin table: new movie gets ID 00001, existing movies in targetTable shift +1
       setAllMovies(prev => {
         const shifted = prev.map(m => {
-          const mTable = m._sourceTable || (m.type && m.year ? `${String(m.type).toLowerCase()}_${m.year}` : '');
+          const mTable = m._sourceTable || getMovieTable(m.type, m.year);
           if (mTable === targetTable) {
             const parts = String(m.id).split(/[-_]/);
             const num = parseInt(parts[parts.length - 1], 10) || 0;
@@ -511,6 +517,7 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
           <option value="">All Types</option>
           <option value="tamil">Tamil</option>
           <option value="hollywood">Hollywood</option>
+          <option value="anime">Tamil Anime</option>
         </select>
 
         <select
@@ -868,11 +875,14 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
         isOpen={isArrangeModalOpen}
         selectedMovies={selectedMoviesList}
         allMoviesInTable={allMovies.filter(m => {
-          const activeTable = selectedType && selectedYear ? getMovieTable(selectedType, selectedYear) : (selectedMoviesList[0]?._sourceTable || '');
-          const mTable = m._sourceTable || (m.type && m.year ? `${String(m.type).toLowerCase()}_${m.year}` : '');
+          const isAnimeType = selectedType && displayToDbType(selectedType) === 'anime';
+          const activeTable = isAnimeType
+            ? 'tamil_anime'
+            : (selectedType && selectedYear ? getMovieTable(selectedType, selectedYear) : (selectedMoviesList[0]?._sourceTable || ''));
+          const mTable = m._sourceTable || getMovieTable(m.type, m.year);
           return mTable === activeTable;
         })}
-        targetTable={selectedType && selectedYear ? getMovieTable(selectedType, selectedYear) : (selectedMoviesList[0]?._sourceTable || '')}
+        targetTable={(selectedType && displayToDbType(selectedType) === 'anime') ? 'tamil_anime' : (selectedType && selectedYear ? getMovieTable(selectedType, selectedYear) : (selectedMoviesList[0]?._sourceTable || ''))}
         onClose={() => setIsArrangeModalOpen(false)}
         onOptimisticUpdate={handleOptimisticMoviesUpdate}
         onSuccess={() => {

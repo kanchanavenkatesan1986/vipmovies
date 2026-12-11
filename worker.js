@@ -41,7 +41,8 @@ const CONFIG = {
     "bollywood",
     "telugu",
     "malayalam",
-    "kannada"
+    "kannada",
+    "anime"
   ],
 
   // Allowed movie file extensions (case-insensitive) - Supports ALL formats
@@ -1504,15 +1505,18 @@ async function handleCreateUpload(request, env) {
     return jsonResponse({ success: false, error: "Malformed JSON payload", code: "INVALID_JSON" }, 400, {}, request);
   }
 
-  const { category, year, movieFolder, filename, fileSize, contentType: userContentType } = body || {};
+  const { category, year, movieFolder, filename, fileSize, contentType: userContentType, flatFolder } = body || {};
 
   const cleanCategory = sanitizeCategory(category);
   if (!cleanCategory) {
     return jsonResponse({ success: false, error: `Invalid category '${category}'. Allowed: ${CONFIG.allowedCategories.join(", ")}`, code: "INVALID_CATEGORY" }, 400, {}, request);
   }
 
-  const cleanYear = sanitizeYear(year);
-  if (!cleanYear) {
+  const useFlatFolder = Boolean(flatFolder) || (cleanCategory === "anime" && (year === undefined || year === null || String(year).trim() === ""));
+  const cleanYear = useFlatFolder
+    ? (year !== undefined && year !== null && String(year).trim() !== "" ? sanitizeYear(year) : null)
+    : sanitizeYear(year);
+  if (!useFlatFolder && !cleanYear) {
     return jsonResponse({ success: false, error: `Invalid year '${year}'. Must be between 1900 and 2100`, code: "INVALID_YEAR" }, 400, {}, request);
   }
 
@@ -1533,7 +1537,10 @@ async function handleCreateUpload(request, env) {
     }
   }
 
-  let finalKey = `${cleanCategory}/${cleanYear}/${cleanMovieFolder}/${cleanFilename}`;
+  const keyPrefix = useFlatFolder
+    ? `${cleanCategory}/${cleanMovieFolder}`
+    : `${cleanCategory}/${cleanYear}/${cleanMovieFolder}`;
+  let finalKey = `${keyPrefix}/${cleanFilename}`;
   const duplicatePolicy = body?.duplicatePolicy || CONFIG.duplicatePolicy;
 
   // Only execute HeadObject duplicate check if policy is 'reject' or 'rename'
@@ -1547,7 +1554,7 @@ async function handleCreateUpload(request, env) {
           const dotIdx = cleanFilename.lastIndexOf(".");
           const namePart = dotIdx !== -1 ? cleanFilename.substring(0, dotIdx) : cleanFilename;
           const extPart = dotIdx !== -1 ? cleanFilename.substring(dotIdx) : "";
-          finalKey = `${cleanCategory}/${cleanYear}/${cleanMovieFolder}/${namePart}_${Date.now()}${extPart}`;
+          finalKey = `${keyPrefix}/${namePart}_${Date.now()}${extPart}`;
         }
       }
     } catch (err) {
@@ -1564,7 +1571,7 @@ async function handleCreateUpload(request, env) {
       },
       customMetadata: {
         uploadedCategory: cleanCategory,
-        uploadedYear: cleanYear,
+        uploadedYear: cleanYear || "all",
         uploadedMovieFolder: cleanMovieFolder,
         originalFilename: cleanFilename,
         createdAt: new Date().toISOString()
@@ -1577,7 +1584,7 @@ async function handleCreateUpload(request, env) {
       key: finalKey,
       filename: cleanFilename,
       category: cleanCategory,
-      year: parseInt(cleanYear, 10),
+      year: cleanYear ? parseInt(cleanYear, 10) : null,
       movieFolder: cleanMovieFolder,
       contentType: finalContentType
     }, 200, {}, request);

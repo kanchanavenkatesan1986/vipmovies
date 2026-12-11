@@ -100,6 +100,148 @@ class R2Client {
       throw err;
     }
   }
+
+  /**
+   * Multipart upload of a local file directly into Cloudflare R2 via worker.js
+   * (/create-upload -> /upload-part -> /complete-upload).
+   * Streams in 10MB chunks with zero full-file RAM buffering and auto-abort on failure.
+   */
+  async uploadFileMultipart({
+    filePath,
+    category,
+    year,
+    movieFolder,
+    filename,
+    flatFolder = false,
+    contentType = 'video/mp4',
+    duplicatePolicy = 'replace',
+    chunkSizeBytes = 10 * 1024 * 1024,
+    onProgress = () => {}
+  }) {
+    const stat = fs.statSync(filePath);
+    const fileSize = stat.size;
+    if (!fileSize || fileSize <= 0) {
+      throw new Error(`Cannot upload empty file: ${filePath}`);
+    }
+
+    const createRes = await fetch(`${this.apiBase}/create-upload`, {
+      method: 'POST',
+      headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        category,
+        year: flatFolder ? '' : String(year || ''),
+        movieFolder,
+        filename,
+        flatFolder: Boolean(flatFolder),
+        fileSize,
+        contentType,
+        duplicatePolicy: duplicatePolicy === 'skip' ? 'reject' : duplicatePolicy
+      })
+    });
+
+    const createData = await createRes.json().catch(() => ({}));
+    if (createRes.status === 409 && createData.code === 'DUPLICATE_KEY') {
+      const fallbackKey = flatFolder
+        ? `${category}/${movieFolder}/${filename}`
+        : `${category}/${year}/${movieFolder}/${filename}`;
+      return {
+        success: true,
+        skipped: true,
+        key: createData.existingKey || fallbackKey,
+        size: fileSize
+      };
+    }
+
+    if (!createRes.ok || !createData.success || !createData.uploadId) {
+      throw new Error(createData.error || `create-upload failed (HTTP ${createRes.status})`);
+    }
+
+    const { uploadId, key } = createData;
+    const totalParts = Math.ceil(fileSize / chunkSizeBytes);
+    const parts = [];
+    const startTime = Date.now();
+    let uploadedBytes = 0;
+
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      for (let partNumber = 1; partNumber <= totalParts; partNumber++) {
+        const offset = (partNumber - 1) * chunkSizeBytes;
+        const length = Math.min(chunkSizeBytes, fileSize - offset);
+        const buffer = Buffer.allocUnsafe(length);
+        let bytesReadTotal = 0;
+        while (bytesReadTotal < length) {
+          const n = fs.readSync(fd, buffer, bytesReadTotal, length - bytesReadTotal, offset + bytesReadTotal);
+          if (n <= 0) break;
+          bytesReadTotal += n;
+        }
+        const payload = bytesReadTotal === length ? buffer : buffer.subarray(0, bytesReadTotal);
+
+        let partResult = null;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            const partUrl = `${this.apiBase}/upload-part?key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`;
+            const partRes = await fetch(partUrl, {
+              method: 'POST',
+              headers: this.getHeaders({ 'Content-Type': 'application/octet-stream' }),
+              body: payload
+            });
+            const partJson = await partRes.json().catch(() => ({}));
+            if (!partRes.ok || !partJson.success || !partJson.etag) {
+              throw new Error(partJson.error || `Part ${partNumber} failed (HTTP ${partRes.status})`);
+            }
+            partResult = partJson;
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < 3) {
+              await new Promise((r) => setTimeout(r, 1000 * attempt));
+            }
+          }
+        }
+
+        if (!partResult) {
+          throw lastErr || new Error(`Failed uploading part ${partNumber}`);
+        }
+
+        parts.push({ partNumber: partResult.partNumber, etag: partResult.etag });
+        uploadedBytes += bytesReadTotal;
+
+        const elapsedSec = Math.max(0.1, (Date.now() - startTime) / 1000);
+        const speedBps = Math.round(uploadedBytes / elapsedSec);
+        const speedMB = (speedBps / (1024 * 1024)).toFixed(2) + ' MB/s';
+        const percent = Math.min(99, Math.round((uploadedBytes / fileSize) * 100));
+        onProgress({ loaded: uploadedBytes, total: fileSize, percent, speed: speedMB });
+      }
+
+      const compRes = await fetch(`${this.apiBase}/complete-upload`, {
+        method: 'POST',
+        headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ key, uploadId, parts })
+      });
+      const compData = await compRes.json().catch(() => ({}));
+      if (!compRes.ok || !compData.success) {
+        throw new Error(compData.error || `complete-upload failed (HTTP ${compRes.status})`);
+      }
+
+      onProgress({ loaded: fileSize, total: fileSize, percent: 100, speed: 'Done' });
+      return {
+        success: true,
+        key: compData.key || key,
+        size: compData.size || fileSize,
+        etag: compData.etag
+      };
+    } catch (err) {
+      await fetch(`${this.apiBase}/abort-upload`, {
+        method: 'POST',
+        headers: this.getHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ key, uploadId })
+      }).catch(() => {});
+      throw err;
+    } finally {
+      try { fs.closeSync(fd); } catch {}
+    }
+  }
 }
 
 module.exports = { R2Client };

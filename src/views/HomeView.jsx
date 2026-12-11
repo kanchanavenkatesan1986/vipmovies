@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../AppContext';
 import HomePopup from '../components/HomePopup';
+import { parseEpisodesList } from '../utils/animeUtils';
 
 export default function HomeView() {
   const { movies, slider, openMoviePreview, getWatchUrl } = useApp();
@@ -156,6 +157,14 @@ export default function HomeView() {
       .slice(0, 10);
   }, [movies]);
 
+  // Filter Tamil Anime (dedicated tamil_anime table, status active), sorted by ID descending
+  const animeMovies = useMemo(() => {
+    return (movies || [])
+      .filter(m => String(m.type).toLowerCase() === 'anime' && String(m.status).toLowerCase() === 'active')
+      .sort((a, b) => getMovieNumericOrder(b.id) - getMovieNumericOrder(a.id))
+      .slice(0, 10);
+  }, [movies]);
+
   const getImageUrl = (movie) => {
     if (!movie) return '';
     const img = movie.image || '';
@@ -167,7 +176,8 @@ export default function HomeView() {
   };
 
   const handleFilterClick = (type, year) => {
-    window.history.pushState(null, '', `/list?type=${type}&year=${year}`);
+    const qs = year ? `type=${type}&year=${year}` : `type=${type}`;
+    window.history.pushState(null, '', `/list?${qs}`);
     window.dispatchEvent(new PopStateEvent('popstate'));
   };
 
@@ -293,6 +303,75 @@ export default function HomeView() {
         </div>
       )}
 
+      {/* FIRST SCROLLING SHELF: Tamil Anime */}
+      {animeMovies.length > 0 && (
+        <>
+          <div className="info anime-home-info">
+            <h1 className="info-head">
+              <i className="fa-solid fa-dragon" style={{ color: '#10b981', marginRight: '7px' }}></i>
+              Tamil Anime
+            </h1>
+            <h1
+              className="info-all"
+              onClick={() => {
+                window.history.pushState(null, '', '/anime');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+            >
+              View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
+            </h1>
+          </div>
+          <div className="movie-scroll" id="animeMovies">
+            {animeMovies.map((movie) => {
+              const eps = parseEpisodesList(movie);
+              return (
+                <a
+                  key={movie.id}
+                  href={getWatchUrl ? getWatchUrl(movie) : `/watch-anime.html?id=${encodeURIComponent(movie.id)}`}
+                  onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }}
+                  className="movie-card-link"
+                >
+                  <div className="movie-card anime-home-card">
+                    <div className="movie-card-img-wrapper">
+                      <img
+                        className="movie-card-img"
+                        src={getImageUrl(movie)}
+                        alt={movie.title}
+                        loading="lazy"
+                      />
+                      <span className="anime-scroll-ep-badge">
+                        {eps.length > 0 ? `${eps.length} Eps` : 'Anime'}
+                      </span>
+                      {movie.year && (
+                        <span className="movie-card-year-badge">
+                          {movie.year}
+                        </span>
+                      )}
+                      <div className="movie-card-overlay">
+                        <div className="movie-card-play-btn">
+                          <i className="fa-solid fa-play"></i>
+                        </div>
+                      </div>
+                    </div>
+                    <h1 className="movie-card-title">{movie.title}</h1>
+                  </div>
+                </a>
+              );
+            })}
+            <div
+              className="view-all-card"
+              onClick={() => {
+                window.history.pushState(null, '', '/anime');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+            >
+              <div className="view-all-icon"><i className="fa-solid fa-arrow-right"></i></div>
+              <div className="view-all-text">View All</div>
+            </div>
+          </div>
+        </>
+      )}
+
       {/* Years Collection */}
       <div className="info">
         <h1 className="info-head">Years Collection</h1>
@@ -301,6 +380,15 @@ export default function HomeView() {
         </h1>
       </div>
       <div className="chips-scroll">
+        <a
+          className="chip-btn anime-chip-highlight"
+          onClick={() => {
+            window.history.pushState(null, '', '/anime');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+        >
+          <i className="fa-solid fa-dragon"></i> Tamil Anime
+        </a>
         <a className="chip-btn" onClick={() => handleFilterClick('tamil', '2026')}>
           <i className="fa-solid fa-calendar-days"></i> 2026 Tamil
         </a>

@@ -17,6 +17,7 @@ const ALLOWED_TABLES = new Set([
   "tamil_2024",
   "tamil_2025",
   "tamil_2026",
+  "tamil_anime",
   "hollywood_2024",
   "hollywood_2025",
   "hollywood_2026",
@@ -27,10 +28,47 @@ const MOVIE_TABLES = [
   "tamil_2024",
   "tamil_2025",
   "tamil_2026",
+  "tamil_anime",
   "hollywood_2024",
   "hollywood_2025",
   "hollywood_2026"
 ];
+
+const ensuredDynamicTables = new Set();
+
+async function ensureTableExists(env, tableName) {
+  if (tableName !== "tamil_anime" || ensuredDynamicTables.has(tableName)) {
+    return;
+  }
+  try {
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS tamil_anime (
+        id TEXT PRIMARY KEY,
+        title TEXT,
+        image TEXT,
+        release TEXT,
+        language TEXT,
+        year TEXT,
+        category TEXT,
+        duration TEXT,
+        director TEXT,
+        starring TEXT,
+        story TEXT,
+        p360 TEXT,
+        p720 TEXT,
+        p1080 TEXT,
+        created_at TEXT,
+        status TEXT DEFAULT 'active',
+        type TEXT DEFAULT 'anime',
+        contentType TEXT DEFAULT 'series',
+        episodes TEXT DEFAULT '[]'
+      )`
+    ).run();
+    ensuredDynamicTables.add(tableName);
+  } catch (err) {
+    console.warn(`[D1] ensureTableExists warning for ${tableName}:`, err);
+  }
+}
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -89,6 +127,7 @@ async function getTableSchema(env, tableName) {
   if (!ALLOWED_TABLES.has(tableName)) {
     throw new Error(`Unauthorized table access: ${tableName}`);
   }
+  await ensureTableExists(env, tableName);
   if (cachedSchemas.has(tableName)) {
     return cachedSchemas.get(tableName);
   }
@@ -127,9 +166,13 @@ async function validateColumns(env, tableName, body) {
 function formatRecord(row, tableName) {
   if (!row) return row;
   if (tableName === "slider") return row;
-  const isTamil = tableName && tableName.startsWith("tamil");
   if (!row.type) {
-    row.type = isTamil ? "tamil" : "hollywood";
+    if (tableName === "tamil_anime") {
+      row.type = "anime";
+    } else {
+      const isTamil = tableName && tableName.startsWith("tamil");
+      row.type = isTamil ? "tamil" : "hollywood";
+    }
   }
   // Safe episodes parsing
   if (typeof row.episodes === "string") {
@@ -321,15 +364,8 @@ function computeVersion(movieCount, latestMovieTime, sliderCount, latestSliderTi
 }
 
 async function getVersionMetadata(env) {
-  const tables = [
-    "tamil_2024",
-    "tamil_2025",
-    "tamil_2026",
-    "hollywood_2024",
-    "hollywood_2025",
-    "hollywood_2026",
-    "slider"
-  ];
+  await ensureTableExists(env, "tamil_anime");
+  const tables = [...MOVIE_TABLES, "slider"];
 
   const promises = tables.map(async (table) => {
     try {
@@ -433,15 +469,8 @@ async function handleAppRequest(request, env, ctx) {
   const cachedResponse = await matchCache(request);
   if (cachedResponse) return cachedResponse;
 
-  const tables = [
-    "tamil_2024",
-    "tamil_2025",
-    "tamil_2026",
-    "hollywood_2024",
-    "hollywood_2025",
-    "hollywood_2026",
-    "slider"
-  ];
+  await ensureTableExists(env, "tamil_anime");
+  const tables = [...MOVIE_TABLES, "slider"];
 
   const promises = tables.map(async (table) => {
     try {
@@ -543,15 +572,8 @@ async function handleStatsRequest(request, env, ctx) {
   const cachedResponse = await matchCache(request);
   if (cachedResponse) return cachedResponse;
 
-  const tables = [
-    "tamil_2024",
-    "tamil_2025",
-    "tamil_2026",
-    "hollywood_2024",
-    "hollywood_2025",
-    "hollywood_2026",
-    "slider"
-  ];
+  await ensureTableExists(env, "tamil_anime");
+  const tables = [...MOVIE_TABLES, "slider"];
 
   const promises = tables.map(async (table) => {
     try {
@@ -566,20 +588,23 @@ async function handleStatsRequest(request, env, ctx) {
   const tableCounts = {};
   let totalTamil = 0;
   let totalHollywood = 0;
+  let totalAnime = 0;
   let totalSlides = 0;
 
   for (const item of counts) {
     tableCounts[item.table] = item.count;
-    if (item.table.startsWith("tamil_")) totalTamil += item.count;
+    if (item.table === "tamil_anime") totalAnime += item.count;
+    else if (item.table.startsWith("tamil_")) totalTamil += item.count;
     else if (item.table.startsWith("hollywood_")) totalHollywood += item.count;
     else if (item.table === "slider") totalSlides = item.count;
   }
 
   const payload = {
     success: true,
-    totalMovies: totalTamil + totalHollywood,
+    totalMovies: totalTamil + totalHollywood + totalAnime,
     tamilMovies: totalTamil,
     hollywoodMovies: totalHollywood,
+    animeMovies: totalAnime,
     totalSlides,
     tables: tableCounts
   };
@@ -611,10 +636,13 @@ function inferTableFromId(id) {
   if (!id) return null;
   const str = String(id).toLowerCase().trim();
   for (const t of MOVIE_TABLES) {
-    const prefix = t.replace("_", "-");
+    const prefix = t.replace(/_/g, "-");
     if (str.startsWith(prefix)) {
       return t;
     }
+  }
+  if (str.startsWith("anime-")) {
+    return "tamil_anime";
   }
   return null;
 }
@@ -658,6 +686,9 @@ async function findMovieAndTableById(env, id) {
 function getTableNameFromMovie(movie) {
   const category = String(movie.category || movie.type || "").toLowerCase().trim();
   const year = String(movie.year || "").trim();
+  if (category === "anime" || category === "tamil_anime" || category === "tamil-anime") {
+    return "tamil_anime";
+  }
   if (category === "tamil" && ["2024", "2025", "2026"].includes(year)) {
     return `tamil_${year}`;
   }
@@ -675,6 +706,8 @@ async function handleTableRoute(request, env, ctx, tableName, id, preParsedBody 
   if (!ALLOWED_TABLES.has(tableName)) {
     return jsonResponse({ success: false, message: "Unauthorized table access" }, 403);
   }
+
+  await ensureTableExists(env, tableName);
 
   if (id !== null && !validateId(id)) {
     return jsonResponse({ success: false, message: "Invalid ID format" }, 400);

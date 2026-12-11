@@ -127,6 +127,14 @@ export default function Sidebar({ isOpen, onClose, currentRoute, navigateTo, onL
           </div>
         )}
 
+        <div
+          className={`admin-nav-item ${isActive('admin/movies/anime') ? 'active' : ''}`}
+          onClick={() => go('admin/movies/anime')}
+        >
+          <i className="fa-solid fa-dragon" style={{ color: '#10b981' }}></i>
+          <span>Tamil Anime</span>
+        </div>
+
         <div className="admin-nav-section">Storage</div>
 
         <div

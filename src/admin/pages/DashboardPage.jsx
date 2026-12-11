@@ -38,13 +38,14 @@ export default function DashboardPage({ navigateTo }) {
             totalSlides: statsRes.totalSlides || 0
           });
 
-          // Fetch only current year tables (2026) for recent movies (instead of all 1,940 movies across 6 tables)
-          const [tamil2026, hollywood2026] = await Promise.all([
+          // Fetch current year tables (2026) and Tamil Anime for recent items
+          const [tamil2026, hollywood2026, tamilAnime] = await Promise.all([
             cacheManager.getTable('tamil_2026', force),
-            cacheManager.getTable('hollywood_2026', force)
+            cacheManager.getTable('hollywood_2026', force),
+            cacheManager.getTable('tamil_anime', force).catch(() => [])
           ]);
 
-          const combined = [...tamil2026, ...hollywood2026].sort((a, b) => {
+          const combined = [...tamil2026, ...hollywood2026, ...tamilAnime].sort((a, b) => {
             const dateA = a.created_at || '';
             const dateB = b.created_at || '';
             return dateB.localeCompare(dateA);
@@ -60,6 +61,7 @@ export default function DashboardPage({ navigateTo }) {
       // 2. Safe Fallback: fetch all tables if stats endpoint is unavailable
       let tCount = 0;
       let hCount = 0;
+      let aCount = 0;
       let allFetchedMovies = [];
 
       for (const table of VALID_TABLES) {
@@ -67,7 +69,9 @@ export default function DashboardPage({ navigateTo }) {
         try {
           const records = await cacheManager.getTable(table, force);
           const count = records.length;
-          if (table.startsWith('tamil_')) {
+          if (table === 'tamil_anime') {
+            aCount += count;
+          } else if (table.startsWith('tamil_')) {
             tCount += count;
           } else if (table.startsWith('hollywood_')) {
             hCount += count;
@@ -87,7 +91,7 @@ export default function DashboardPage({ navigateTo }) {
       }
 
       setStats({
-        totalMovies: tCount + hCount,
+        totalMovies: tCount + hCount + aCount,
         tamilMovies: tCount,
         hollywoodMovies: hCount,
         totalSlides: sCount

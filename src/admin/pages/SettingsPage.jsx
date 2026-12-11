@@ -108,11 +108,14 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
   };
 
   const handlePurgeDirtyRecords = async () => {
-    const category = selectedTable.split('_')[0].toLowerCase().trim();
-    const dirty = tableRecords.filter(i => 
-      !i.id.toLowerCase().startsWith(category) || 
-      !isValidMovieTitle(i.title)
-    );
+    const category = selectedTable === 'tamil_anime' ? 'anime' : selectedTable.split('_')[0].toLowerCase().trim();
+    const dirty = tableRecords.filter(i => {
+      const idLow = String(i.id || '').toLowerCase();
+      const validId = category === 'anime'
+        ? (idLow.startsWith('tamil-anime') || idLow.startsWith('anime-'))
+        : idLow.startsWith(category);
+      return !validId || !isValidMovieTitle(i.title);
+    });
 
     if (dirty.length === 0) {
       alert(`✓ Table "${selectedTable}" is already completely clean! No cross-category or invalid records found.`);
@@ -386,6 +389,7 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                   >
                     <option value="tamil_2026">🎭 tamil_2026</option>
                     <option value="hollywood_2026">🎬 hollywood_2026</option>
+                    <option value="tamil_anime">🐉 tamil_anime</option>
                     <option value="tamil_2025">tamil_2025</option>
                     <option value="hollywood_2025">hollywood_2025</option>
                   </select>
@@ -551,8 +555,9 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                     ) : (
                       filteredRecords.map(item => {
                         const isSeries = item.contentType === 'series' || (Array.isArray(item.episodes) && item.episodes.length > 0);
-                        const cat = (item.type || selectedTable.split('_')[0]).toLowerCase();
-                        const posterUrl = item.image ? `/${cat}/2026/${encodeURIComponent(item.image)}` : '';
+                        const cat = (item.type || (selectedTable === 'tamil_anime' ? 'anime' : selectedTable.split('_')[0])).toLowerCase();
+                        const yr = String(item.year || '2026').trim();
+                        const posterUrl = item.image ? `/src/images/${cat}/${yr}/${encodeURIComponent(item.image)}` : '';
                         
                         let videoSourcePreview = '';
                         if (isSeries) {

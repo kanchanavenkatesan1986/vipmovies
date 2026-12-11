@@ -59,8 +59,12 @@ export default function ListView({ type = '', year = '' }) {
 
   // Title calculation
   let pageTitle = "Movies Collection";
-  if (normType && normYear) {
+  if (normType === 'anime') {
+    pageTitle = normYear ? `${normYear} Tamil Anime` : "Tamil Anime Collection";
+  } else if (normType && normYear) {
     pageTitle = `${normYear} ${normType.charAt(0).toUpperCase() + normType.slice(1)} Movies`;
+  } else if (normType) {
+    pageTitle = `${normType.charAt(0).toUpperCase() + normType.slice(1)} Movies`;
   }
 
   const goToPage = (p) => {

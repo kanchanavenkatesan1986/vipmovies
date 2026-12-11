@@ -26,6 +26,7 @@ dist-ssr
 
 # Scratch / Temp testing
 scratch/
+auto-uploader/.tmp/
 
 # Local backups (keep on disk, not in git)
 _backups/

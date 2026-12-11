@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../AppContext';
+import { isAnimeRecord, parseEpisodesList } from '../utils/animeUtils';
 
 function getImageUrl(movie) {
   if (!movie) return '';
@@ -21,6 +22,7 @@ const QUICK_TAGS = [
   { label: 'Drama', type: 'category', value: 'Drama', icon: 'fa-masks-theater' },
   { label: 'Tamil Hits', type: 'lang', value: 'tamil', icon: 'fa-film' },
   { label: 'Hollywood', type: 'lang', value: 'hollywood', icon: 'fa-clapperboard' },
+  { label: 'Tamil Anime', type: 'lang', value: 'anime', icon: 'fa-dragon' },
   { label: '2026 Movies', type: 'year', value: '2026', icon: 'fa-calendar-days' },
   { label: '2025 Movies', type: 'year', value: '2025', icon: 'fa-calendar-check' },
   { label: 'Series', type: 'contentType', value: 'series', icon: 'fa-tv' },
@@ -31,6 +33,7 @@ export default function SearchView({ query = '' }) {
   const [searchText, setSearchText] = useState(query);
   const [selectedYear, setSelectedYear] = useState('');
   const [selectedLang, setSelectedLang] = useState('');
+  const [selectedFormat, setSelectedFormat] = useState('');
   const [visibleCount, setVisibleCount] = useState(24);
 
   // Sync prop changes
@@ -43,7 +46,7 @@ export default function SearchView({ query = '' }) {
   // Reset pagination on filter change
   useEffect(() => {
     setVisibleCount(24);
-  }, [searchText, selectedYear, selectedLang]);
+  }, [searchText, selectedYear, selectedLang, selectedFormat]);
 
   // Memoized unique years list
   const uniqueYears = useMemo(() => {
@@ -51,7 +54,7 @@ export default function SearchView({ query = '' }) {
       .sort((a, b) => b - a);
   }, [movies]);
 
-  const isSearching = Boolean(searchText.trim() || selectedYear || selectedLang);
+  const isSearching = Boolean(searchText.trim() || selectedYear || selectedLang || selectedFormat);
 
   // High-performance search: Only executes when actively searching
   const filteredMovies = useMemo(() => {
@@ -81,6 +84,14 @@ export default function SearchView({ query = '' }) {
       results = results.filter(m => (m.type || '').toLowerCase() === selectedLang);
     }
 
+    if (selectedFormat) {
+      results = results.filter(m => {
+        const eps = parseEpisodesList(m);
+        const cType = (m.contentType || (eps.length > 0 ? 'series' : 'movie')).toLowerCase();
+        return cType === selectedFormat;
+      });
+    }
+
     // Sort: active first, coming soon last, then highest ID first (newest movies first)
     return [...results].sort((a, b) => {
       const aComing = (a.status || '').toLowerCase() === 'coming soon' ? 1 : 0;
@@ -93,7 +104,7 @@ export default function SearchView({ query = '' }) {
       };
       return getNum(b.id) - getNum(a.id); // descending: highest ID first
     });
-  }, [movies, searchText, selectedYear, selectedLang, isSearching]);
+  }, [movies, searchText, selectedYear, selectedLang, selectedFormat, isSearching]);
 
   // Progressive batch rendering to keep DOM light and smooth at 60 FPS
   const visibleMovies = useMemo(() => {
@@ -104,6 +115,7 @@ export default function SearchView({ query = '' }) {
     setSearchText('');
     setSelectedYear('');
     setSelectedLang('');
+    setSelectedFormat('');
     setVisibleCount(24);
   };
 
@@ -114,6 +126,8 @@ export default function SearchView({ query = '' }) {
       setSelectedLang(tag.value);
     } else if (tag.type === 'year') {
       setSelectedYear(tag.value);
+    } else if (tag.type === 'contentType') {
+      setSelectedFormat(tag.value);
     }
   };
 
@@ -168,6 +182,7 @@ export default function SearchView({ query = '' }) {
           <option value="">All Types</option>
           <option value="tamil">Tamil</option>
           <option value="hollywood">Hollywood</option>
+          <option value="anime">Tamil Anime</option>
         </select>
 
         {isSearching && (
@@ -232,6 +247,8 @@ export default function SearchView({ query = '' }) {
           <div id="movieList" className="movies-grid">
             {visibleMovies.map(movie => {
               const isComingSoon = movie.status && movie.status.toLowerCase() === 'coming soon';
+              const isAnime = isAnimeRecord(movie);
+              const eps = isAnime ? parseEpisodesList(movie) : [];
               return (
                 <a
                   key={movie.id}
@@ -248,6 +265,11 @@ export default function SearchView({ query = '' }) {
                         alt={movie.title}
                         loading="lazy"
                       />
+                      {isAnime && (
+                        <span className="anime-card-ep-badge">
+                          {eps.length > 0 ? `${eps.length} Eps` : 'Anime'}
+                        </span>
+                      )}
                       {movie.year && (
                         <span className="movie-card-year-badge">{movie.year}</span>
                       )}
