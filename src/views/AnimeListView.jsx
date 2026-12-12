@@ -15,8 +15,10 @@ export default function AnimeListView({ initialFilter = 'all' }) {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState(initialFilter || 'all'); // all | series | movie | continue
+  const [availabilityFilter, setAvailabilityFilter] = useState('all'); // all | ready | soon
   const [selectedGenre, setSelectedGenre] = useState('All');
-  const [sortBy, setSortBy] = useState('latest'); // latest | episodes | az
+  const [selectedYear, setSelectedYear] = useState('All');
+  const [sortBy, setSortBy] = useState('latest'); // latest | ready | episodes | az
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -25,14 +27,19 @@ export default function AnimeListView({ initialFilter = 'all' }) {
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, formatFilter, selectedGenre, sortBy]);
+  }, [searchQuery, formatFilter, availabilityFilter, selectedGenre, selectedYear, sortBy]);
+
+  const extractAnimeYear = (item) => {
+    const match = String(item?.release || item?.year || '').match(/\b(19|20)\d{2}\b/);
+    return match ? match[0] : String(item?.year || '').trim();
+  };
 
   // All anime records from dedicated tamil_anime catalog
   const allAnime = useMemo(() => {
     return (movies || []).filter(isAnimeRecord);
   }, [movies]);
 
-  // Aggregate available genres cleanly for chip filters
+  // Aggregate available genres cleanly for simple filters
   const genresList = useMemo(() => {
     const gSet = new Set();
     allAnime.forEach(item => {
@@ -42,7 +49,17 @@ export default function AnimeListView({ initialFilter = 'all' }) {
         .filter(s => s && s.toLowerCase() !== 'anime')
         .forEach(g => gSet.add(g));
     });
-    return ['All', ...Array.from(gSet).slice(0, 12)];
+    return ['All', ...Array.from(gSet).sort((a, b) => a.localeCompare(b))];
+  }, [allAnime]);
+
+  // Aggregate release years for simple year filter
+  const yearsList = useMemo(() => {
+    const ySet = new Set();
+    allAnime.forEach(item => {
+      const yr = extractAnimeYear(item);
+      if (yr) ySet.add(yr);
+    });
+    return ['All', ...Array.from(ySet).sort((a, b) => b.localeCompare(a))];
   }, [allAnime]);
 
   // Quick stats
@@ -55,13 +72,41 @@ export default function AnimeListView({ initialFilter = 'all' }) {
     return new Set((history || []).map(h => String(h.movieId || h.id || '').trim()));
   }, [history]);
 
+  const hasActiveFilters = Boolean(
+    searchQuery.trim() ||
+    formatFilter !== 'all' ||
+    availabilityFilter !== 'all' ||
+    selectedGenre !== 'All' ||
+    selectedYear !== 'All' ||
+    sortBy !== 'latest'
+  );
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setFormatFilter('all');
+    setAvailabilityFilter('all');
+    setSelectedGenre('All');
+    setSelectedYear('All');
+    setSortBy('latest');
+  };
+
   // Filter & Sort anime list
   const filteredAnime = useMemo(() => {
     const term = searchQuery.trim().toLowerCase();
 
+    const hasPlayableItem = (item) => {
+      const eps = parseEpisodesList(item);
+      const isMovieFormat = item.contentType === 'movie' && eps.length === 0;
+      return isMovieFormat
+        ? Boolean(item.p1080 || item.p720 || item.p360)
+        : eps.some(isPlayableEpisode);
+    };
+
     const list = allAnime.filter(item => {
       const eps = parseEpisodesList(item);
       const isMovieFormat = item.contentType === 'movie' && eps.length === 0;
+      const isComingSoon = String(item.status || '').toLowerCase().trim() === 'coming soon';
+      const playable = !isComingSoon && hasPlayableItem(item);
 
       if (formatFilter === 'series' && isMovieFormat) return false;
       if (formatFilter === 'movie' && !isMovieFormat) return false;
@@ -69,9 +114,16 @@ export default function AnimeListView({ initialFilter = 'all' }) {
         return false;
       }
 
+      if (availabilityFilter === 'ready' && !playable) return false;
+      if (availabilityFilter === 'soon' && playable) return false;
+
       if (selectedGenre !== 'All') {
         const catStr = String(item.category || '').toLowerCase();
         if (!catStr.includes(selectedGenre.toLowerCase())) return false;
+      }
+
+      if (selectedYear !== 'All' && extractAnimeYear(item) !== selectedYear) {
+        return false;
       }
 
       if (term) {
@@ -89,7 +141,11 @@ export default function AnimeListView({ initialFilter = 'all' }) {
       const bComing = String(b.status || '').toLowerCase() === 'coming soon' ? 1 : 0;
       if (aComing !== bComing) return aComing - bComing;
 
-      if (sortBy === 'episodes') {
+      if (sortBy === 'ready') {
+        const aReady = hasPlayableItem(a) ? 1 : 0;
+        const bReady = hasPlayableItem(b) ? 1 : 0;
+        if (bReady !== aReady) return bReady - aReady;
+      } else if (sortBy === 'episodes') {
         const diff = parseEpisodesList(b).length - parseEpisodesList(a).length;
         if (diff !== 0) return diff;
       } else if (sortBy === 'az') {
@@ -97,7 +153,7 @@ export default function AnimeListView({ initialFilter = 'all' }) {
       }
       return getCatalogNumericOrder(b.id) - getCatalogNumericOrder(a.id);
     });
-  }, [allAnime, searchQuery, formatFilter, selectedGenre, sortBy, historyIdSet]);
+  }, [allAnime, searchQuery, formatFilter, availabilityFilter, selectedGenre, selectedYear, sortBy, historyIdSet]);
 
   const totalItems = filteredAnime.length;
   const totalPages = Math.ceil(totalItems / PAGE_SIZE);
@@ -197,70 +253,112 @@ export default function AnimeListView({ initialFilter = 'all' }) {
         </div>
       </div>
 
-      {/* Search + Sort Toolbar */}
-      <div className="anime-filter-toolbar">
-        <div className="anime-search-box">
-          <i className="fa-solid fa-magnifying-glass"></i>
-          <input
-            type="text"
-            placeholder="Filter Tamil anime by title or genre..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          {searchQuery && (
-            <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear filter">
-              <i className="fa-solid fa-xmark"></i>
-            </button>
-          )}
-        </div>
+      {/* Simple Filter Options Panel */}
+      <div className="anime-simple-filter-panel">
+        <div className="anime-filter-toolbar">
+          <div className="anime-search-box">
+            <i className="fa-solid fa-magnifying-glass"></i>
+            <input
+              type="text"
+              placeholder="Search anime title or genre..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear filter">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+            )}
+          </div>
 
-        <select
-          className="anime-sort-select"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          aria-label="Sort Tamil Anime"
-        >
-          <option value="latest">Latest Added</option>
-          <option value="episodes">Most Episodes</option>
-          <option value="az">Title A - Z</option>
-        </select>
-      </div>
-
-      {/* Format Filter Tabs */}
-      <div className="anime-format-pills">
-        {[
-          { key: 'all', label: 'All Anime', icon: 'fa-border-all' },
-          { key: 'series', label: 'Anime Series', icon: 'fa-tv' },
-          { key: 'movie', label: 'Anime Movies', icon: 'fa-clapperboard' },
-          { key: 'continue', label: 'My Watched', icon: 'fa-clock-rotate-left' }
-        ].map(tab => (
-          <button
-            key={tab.key}
-            type="button"
-            className={`anime-pill-btn${formatFilter === tab.key ? ' active' : ''}`}
-            onClick={() => setFormatFilter(tab.key)}
-          >
-            <i className={`fa-solid ${tab.icon}`}></i>
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Dynamic Genre Chips */}
-      {genresList.length > 1 && (
-        <div className="chips-scroll anime-genre-scroll">
-          {genresList.map(genre => (
-            <button
-              key={genre}
-              type="button"
-              className={`chip-btn anime-genre-chip${selectedGenre === genre ? ' active' : ''}`}
-              onClick={() => setSelectedGenre(genre)}
+          <div className="anime-filter-selects">
+            <select
+              className="anime-sort-select"
+              value={availabilityFilter}
+              onChange={(e) => setAvailabilityFilter(e.target.value)}
+              aria-label="Filter Availability"
             >
-              {genre}
-            </button>
-          ))}
+              <option value="all">All Status</option>
+              <option value="ready">Watch Now</option>
+              <option value="soon">Coming Soon</option>
+            </select>
+
+            <select
+              className="anime-sort-select"
+              value={selectedGenre}
+              onChange={(e) => setSelectedGenre(e.target.value)}
+              aria-label="Filter Genre"
+            >
+              {genresList.map(genre => (
+                <option key={genre} value={genre}>
+                  {genre === 'All' ? 'All Genres' : genre}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="anime-sort-select"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              aria-label="Filter Year"
+            >
+              {yearsList.map(yr => (
+                <option key={yr} value={yr}>
+                  {yr === 'All' ? 'All Years' : yr}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="anime-sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort Tamil Anime"
+            >
+              <option value="latest">Latest Added</option>
+              <option value="ready">Ready First</option>
+              <option value="episodes">Most Episodes</option>
+              <option value="az">Title A - Z</option>
+            </select>
+          </div>
         </div>
-      )}
+
+        <div className="anime-format-row">
+          <div className="anime-format-pills">
+            {[
+              { key: 'all', label: 'All', icon: 'fa-border-all' },
+              { key: 'series', label: 'Series', icon: 'fa-tv' },
+              { key: 'movie', label: 'Movies', icon: 'fa-clapperboard' },
+              { key: 'continue', label: 'My Watched', icon: 'fa-clock-rotate-left' }
+            ].map(tab => (
+              <button
+                key={tab.key}
+                type="button"
+                className={`anime-pill-btn${formatFilter === tab.key ? ' active' : ''}`}
+                onClick={() => setFormatFilter(tab.key)}
+              >
+                <i className={`fa-solid ${tab.icon}`}></i>
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="anime-filter-status-right">
+            <span className="anime-filter-count">
+              {filteredAnime.length} Anime
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="anime-filter-reset-btn"
+                onClick={handleResetFilters}
+              >
+                <i className="fa-solid fa-rotate-left"></i> Reset
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
 
       {renderPagination()}
 

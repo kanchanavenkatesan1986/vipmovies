@@ -361,6 +361,184 @@
   },
   {
     "id": "tamil-anime-00002",
+    "title": "Thunder 3",
+    "image": "Thunder 3.jpg",
+    "release": "2026-07-09",
+    "language": "Tamil",
+    "year": "2026",
+    "category": "Adventure, Drama, Sci-Fi",
+    "duration": "12 Episodes",
+    "director": "UNEND",
+    "starring": "Animax Broadcast Japan, arma bianca, BS Fuji, Fuji TV, Hakuhodo, Kansai TV, KLOCKWORX, Kodansha, newgin, Slow Curve",
+    "story": "Three ordinary schoolboys come into possession of a DVD that supposedly opens a gateway to a parallel universe, but when their backs are turned Pyontaro’s little sister Futaba passes through and gets kidnapped by the aliens that have overrun that version of Earth! Discovering that their cartoonish bodies make them supermen in the hyper-realistic parallel universe, the boys set out to rescue Futaba.",
+    "p360": "",
+    "p720": "",
+    "p1080": "",
+    "created_at": "2026-12-11",
+    "status": "active",
+    "type": "anime",
+    "contentType": "series",
+    "episodes": [
+      {
+        "episodeId": "ep-s01e001-spfz",
+        "seasonNumber": 1,
+        "episodeNumber": 1,
+        "title": "SMALL THREE",
+        "image": "thunder-3/1.jpg",
+        "duration": "24 min",
+        "epDate": "August 9, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e002-u1e5",
+        "seasonNumber": 1,
+        "episodeNumber": 2,
+        "title": "MULTIVERSE",
+        "image": "thunder-3/2.jpg",
+        "duration": "24 min",
+        "epDate": "August 9, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e003-wpnz",
+        "seasonNumber": 1,
+        "episodeNumber": 3,
+        "title": "ALIENS",
+        "image": "thunder-3/3.jpg",
+        "duration": "24 min",
+        "epDate": "August 9, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e004-o0z4",
+        "seasonNumber": 1,
+        "episodeNumber": 4,
+        "title": "Season 1 Episode 4",
+        "image": "thunder-3/4.jpg",
+        "duration": "24 min",
+        "epDate": "August 19, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e005-oc2v",
+        "seasonNumber": 1,
+        "episodeNumber": 5,
+        "title": "Season 1 Episode 5",
+        "image": "thunder-3/5.jpg",
+        "duration": "24 min",
+        "epDate": "August 19, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e006-n5ml",
+        "seasonNumber": 1,
+        "episodeNumber": 6,
+        "title": "Season 1 Episode 6",
+        "image": "thunder-3/6.jpg",
+        "duration": "24 min",
+        "epDate": "August 19, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e007-ixj0",
+        "seasonNumber": 1,
+        "episodeNumber": 7,
+        "title": "Season 1 Episode 7",
+        "image": "thunder-3/7.jpg",
+        "duration": "24 min",
+        "epDate": "August 21, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e008-7zbb",
+        "seasonNumber": 1,
+        "episodeNumber": 8,
+        "title": "Season 1 Episode 8",
+        "image": "thunder-3/8.jpg",
+        "duration": "24 min",
+        "epDate": "December 5, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e009-e30c",
+        "seasonNumber": 1,
+        "episodeNumber": 9,
+        "title": "Season 1 Episode 9",
+        "image": "thunder-3/9.jpg",
+        "duration": "24 min",
+        "epDate": "December 5, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e010-6kc1",
+        "seasonNumber": 1,
+        "episodeNumber": 10,
+        "title": "Season 1 Episode 10",
+        "image": "thunder-3/10.jpg",
+        "duration": "24 min",
+        "epDate": "December 5, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e011-r6ri",
+        "seasonNumber": 1,
+        "episodeNumber": 11,
+        "title": "Season 1 Episode 11",
+        "image": "thunder-3/11.jpg",
+        "duration": "24 min",
+        "epDate": "December 5, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      },
+      {
+        "episodeId": "ep-s01e012-0nmu",
+        "seasonNumber": 1,
+        "episodeNumber": 12,
+        "title": "Season 1 Episode 12",
+        "image": "thunder-3/12.jpg",
+        "duration": "24 min",
+        "epDate": "December 5, 2026",
+        "clickurl": "",
+        "rawKey": "",
+        "filename": "",
+        "sizeFormatted": ""
+      }
+    ]
+  },
+  {
+    "id": "tamil-anime-00003",
     "title": "Clevatess",
     "image": "Clevatess.jpg",
     "release": "2026-08-09",
@@ -538,7 +716,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00003",
+    "id": "tamil-anime-00004",
     "title": "Arifureta From Commonplace to World's Strongest",
     "image": "Arifureta From Commonplace to World's Strongest.jpg",
     "release": "2026-08-09",
@@ -729,7 +907,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00004",
+    "id": "tamil-anime-00005",
     "title": "A Misanthrope Teaches a Class for Demi-Humans",
     "image": "A Misanthrope Teaches a Class for Demi-Humans.jpg",
     "release": "2026-01-11",
@@ -920,7 +1098,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00005",
+    "id": "tamil-anime-00006",
     "title": "Release that Witch",
     "image": "Release that Witch.jpg",
     "release": "2026-03-03",
@@ -1046,7 +1224,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00006",
+    "id": "tamil-anime-00007",
     "title": "Kunon the Sorcerer Can See",
     "image": "Kunon the Sorcerer Can See.jpg",
     "release": "2026-01-04",
@@ -1224,7 +1402,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00007",
+    "id": "tamil-anime-00008",
     "title": "Hana-Kimi",
     "image": "Hana-Kimi.jpg",
     "release": "2026-01-04",
@@ -1402,7 +1580,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00008",
+    "id": "tamil-anime-00009",
     "title": "You and I Are Polar Opposites",
     "image": "You and I Are Polar Opposites.jpg",
     "release": "2026-01-11",
@@ -1580,7 +1758,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00009",
+    "id": "tamil-anime-00010",
     "title": "Tojima Wants to Be a Kamen Rider",
     "image": "Tojima Wants to Be a Kamen Rider.jpg",
     "release": "2025-10-05",
@@ -1758,7 +1936,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00010",
+    "id": "tamil-anime-00011",
     "title": "DARK MOON THE BLOOD ALTAR",
     "image": "DARK MOON THE BLOOD ALTAR.jpg",
     "release": "2026-01-10",
@@ -1936,7 +2114,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00011",
+    "id": "tamil-anime-00012",
     "title": "Frieren Beyond Journey's End",
     "image": "Frieren Beyond Journey's End.jpg",
     "release": "2026-08-09",
@@ -2088,7 +2266,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00012",
+    "id": "tamil-anime-00013",
     "title": "An Observation Log of My Fiancée Who Calls Herself a Villainess",
     "image": "An Observation Log of My Fiancée Who Calls Herself a Villainess.jpg",
     "release": "2026-04-03",
@@ -2266,7 +2444,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00013",
+    "id": "tamil-anime-00014",
     "title": "Dr. STONE",
     "image": "Dr. STONE.jpg",
     "release": "2019-07-05",
@@ -2769,7 +2947,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00014",
+    "id": "tamil-anime-00015",
     "title": "Wistoria Wand and Sword",
     "image": "Wistoria Wand and Sword.jpg",
     "release": "2024-07-07",
@@ -2934,7 +3112,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00015",
+    "id": "tamil-anime-00016",
     "title": "Agents of the Four Seasons Dance of Spring",
     "image": "Agents of the Four Seasons Dance of Spring.jpg",
     "release": "2026-03-29",
@@ -3138,7 +3316,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00016",
+    "id": "tamil-anime-00017",
     "title": "Marriage Toxin",
     "image": "Marriage Toxin.jpg",
     "release": "2026-04-07",
@@ -3329,7 +3507,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00017",
+    "id": "tamil-anime-00018",
     "title": "Eren the Southpaw",
     "image": "Eren the Southpaw.jpg",
     "release": "2026-04-08",
@@ -3520,7 +3698,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00018",
+    "id": "tamil-anime-00019",
     "title": "LIAR GAME",
     "image": "LIAR GAME.jpg",
     "release": "2026-04-07",
@@ -3724,7 +3902,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00019",
+    "id": "tamil-anime-00020",
     "title": "The Warrior Princess and the Barbaric King",
     "image": "The Warrior Princess and the Barbaric King.jpg",
     "release": "2026-04-09",
@@ -3902,7 +4080,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00020",
+    "id": "tamil-anime-00021",
     "title": "Spy x Family",
     "image": "Spy x Family.jpg",
     "release": "2022-04-09",
@@ -3963,7 +4141,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00021",
+    "id": "tamil-anime-00022",
     "title": "With You, Our Love Will Make It Through",
     "image": "With You, Our Love Will Make It Through.jpg",
     "release": "2025-10-14",
@@ -4102,7 +4280,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00022",
+    "id": "tamil-anime-00023",
     "title": "TO BE HERO X",
     "image": "TO BE HERO X.jpg",
     "release": "2025-04-06",
@@ -4436,7 +4614,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00023",
+    "id": "tamil-anime-00024",
     "title": "Yuri!!! on Ice",
     "image": "Yuri!!! on Ice.jpg",
     "release": "2016-10-06",
@@ -4614,7 +4792,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00024",
+    "id": "tamil-anime-00025",
     "title": "TRIGUN STAMPEDE",
     "image": "TRIGUN STAMPEDE.jpg",
     "release": "2023-01-07",
@@ -4635,7 +4813,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00025",
+    "id": "tamil-anime-00026",
     "title": "An Adventurer's Daily Grind at Age 29",
     "image": "An Adventurer's Daily Grind at Age 29.jpg",
     "release": "2026-08-09",
@@ -4813,7 +4991,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00026",
+    "id": "tamil-anime-00027",
     "title": "There Was a Cute Girl in the Hero's Party, So I Tried Confessing to Her",
     "image": "There Was a Cute Girl in the Hero's Party, So I Tried Confessing to Her.jpg",
     "release": "2026-08-09",
@@ -5004,7 +5182,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00027",
+    "id": "tamil-anime-00028",
     "title": "Sentenced to Be a Hero",
     "image": "Sentenced to Be a Hero.jpg",
     "release": "2026-01-03",
@@ -5182,7 +5360,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00028",
+    "id": "tamil-anime-00029",
     "title": "Mechanical Marie",
     "image": "Mechanical Marie.jpg",
     "release": "2025-10-05",
@@ -5360,7 +5538,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00029",
+    "id": "tamil-anime-00030",
     "title": "Let's Play",
     "image": "Let's Play.jpg",
     "release": "2026-08-09",
@@ -5525,7 +5703,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00030",
+    "id": "tamil-anime-00031",
     "title": "My Status as an Assassin Obviously Exceeds the Hero's",
     "image": "My Status as an Assassin Obviously Exceeds the Hero's.jpg",
     "release": "2026-08-09",
@@ -5703,7 +5881,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00031",
+    "id": "tamil-anime-00032",
     "title": "Let This Grieving Soul Retire",
     "image": "Let This Grieving Soul Retire.jpg",
     "release": "2024-09-29",
@@ -6037,7 +6215,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00032",
+    "id": "tamil-anime-00033",
     "title": "Gachiakuta",
     "image": "Gachiakuta.jpg",
     "release": "2025-07-06",
@@ -6371,7 +6549,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00033",
+    "id": "tamil-anime-00034",
     "title": "The Daily Life of the Immortal King",
     "image": "The Daily Life of the Immortal King.jpg",
     "release": "2020-01-18",
@@ -6549,7 +6727,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00034",
+    "id": "tamil-anime-00035",
     "title": "A Wild Last Boss Appeared!",
     "image": "A Wild Last Boss Appeared!.jpg",
     "release": "2025-09-27",
@@ -6727,7 +6905,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00035",
+    "id": "tamil-anime-00036",
     "title": "Death Note",
     "image": "Death Note.jpg",
     "release": "2006-10-04",
@@ -7230,7 +7408,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00036",
+    "id": "tamil-anime-00037",
     "title": "If My Favorite Pop Idol Made It to the Budokan, I Would Die",
     "image": "If My Favorite Pop Idol Made It to the Budokan, I Would Die.jpg",
     "release": "2020-01-10",
@@ -7369,7 +7547,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00037",
+    "id": "tamil-anime-00038",
     "title": "My Clueless First Friend",
     "image": "My Clueless First Friend.jpg",
     "release": "2023-04-02",
@@ -7560,7 +7738,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00038",
+    "id": "tamil-anime-00039",
     "title": "My Hero Academia Vigilantes",
     "image": "My Hero Academia Vigilantes.jpg",
     "release": "2025-04-07",
@@ -7751,7 +7929,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00039",
+    "id": "tamil-anime-00040",
     "title": "ReMonster",
     "image": "ReMonster.jpg",
     "release": "2024-04-02",
@@ -7929,7 +8107,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00040",
+    "id": "tamil-anime-00041",
     "title": "Heroines Run the Show",
     "image": "Heroines Run the Show.jpg",
     "release": "2022-04-07",
@@ -8107,7 +8285,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00041",
+    "id": "tamil-anime-00042",
     "title": "My Dress-Up Darling",
     "image": "My Dress-Up Darling.jpg",
     "release": "2022-01-09",
@@ -8285,7 +8463,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00042",
+    "id": "tamil-anime-00043",
     "title": "Girls' Frontline",
     "image": "Girls' Frontline.jpg",
     "release": "2019-07-28",
@@ -8463,7 +8641,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00043",
+    "id": "tamil-anime-00044",
     "title": "After School Dice Club",
     "image": "After School Dice Club.jpg",
     "release": "2019-10-03",
@@ -8641,7 +8819,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00044",
+    "id": "tamil-anime-00045",
     "title": "Robotics;Notes",
     "image": "Robotics;Notes.jpg",
     "release": "2012-10-12",
@@ -8949,7 +9127,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00045",
+    "id": "tamil-anime-00046",
     "title": "Ghost in the Shell Arise",
     "image": "Ghost in the Shell Arise.jpg",
     "release": "2013-07-26",
@@ -9036,7 +9214,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00046",
+    "id": "tamil-anime-00047",
     "title": "Shoot! Goal to the Future",
     "image": "Shoot! Goal to the Future.jpg",
     "release": "2022-07-02",
@@ -9227,7 +9405,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00047",
+    "id": "tamil-anime-00048",
     "title": "Pokémon Concierge",
     "image": "Pokémon Concierge.jpg",
     "release": "2023-12-28",
@@ -9353,7 +9531,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00048",
+    "id": "tamil-anime-00049",
     "title": "Tying the Knot with an Amagami Sister",
     "image": "Tying the Knot with an Amagami Sister.jpg",
     "release": "2024-10-02",
@@ -9687,7 +9865,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00049",
+    "id": "tamil-anime-00050",
     "title": "Trillion Game",
     "image": "Trillion Game.jpg",
     "release": "2024-10-04",
@@ -10047,7 +10225,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00050",
+    "id": "tamil-anime-00051",
     "title": "Shangri-La Frontier",
     "image": "Shangri-La Frontier.jpg",
     "release": "2023-10-01",
@@ -10394,7 +10572,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00051",
+    "id": "tamil-anime-00052",
     "title": "Dragon Ball Daima",
     "image": "Dragon Ball Daima.jpg",
     "release": "2024-10-11",
@@ -10676,7 +10854,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00052",
+    "id": "tamil-anime-00053",
     "title": "One Piece",
     "image": "One Piece.jpg",
     "release": "1999-10-20",
@@ -12167,7 +12345,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00053",
+    "id": "tamil-anime-00054",
     "title": "Magic Maker How to Make Magic in Another World",
     "image": "Magic Maker How to Make Magic in Another World.jpg",
     "release": "2025-01-09",
@@ -12345,7 +12523,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00054",
+    "id": "tamil-anime-00055",
     "title": "ZENSHU",
     "image": "ZENSHU.jpg",
     "release": "2025-01-05",
@@ -12523,7 +12701,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00055",
+    "id": "tamil-anime-00056",
     "title": "Possibly the Greatest Alchemist of All Time",
     "image": "Possibly the Greatest Alchemist of All Time.jpg",
     "release": "2025-01-01",
@@ -12701,7 +12879,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00056",
+    "id": "tamil-anime-00057",
     "title": "I'm Getting Married to a Girl I Hate in My Class",
     "image": "I'm Getting Married to a Girl I Hate in My Class.jpg",
     "release": "2026-08-09",
@@ -12879,7 +13057,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00057",
+    "id": "tamil-anime-00058",
     "title": "I Shall Survive Using Potions!",
     "image": "I Shall Survive Using Potions!.jpg",
     "release": "2023-10-08",
@@ -13057,7 +13235,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00058",
+    "id": "tamil-anime-00059",
     "title": "Paradox Live THE ANIMATION",
     "image": "Paradox Live THE ANIMATION.jpg",
     "release": "2023-10-03",
@@ -13235,7 +13413,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00059",
+    "id": "tamil-anime-00060",
     "title": "The Gorilla God's Go-To Girl",
     "image": "The Gorilla God's Go-To Girl.jpg",
     "release": "2026-08-09",
@@ -13413,7 +13591,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00060",
+    "id": "tamil-anime-00061",
     "title": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies",
     "image": "The Magical Girl and the Evil Lieutenant Used to Be Archenemies.jpg",
     "release": "2024-07-09",
@@ -13591,7 +13769,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00061",
+    "id": "tamil-anime-00062",
     "title": "My Tiny Senpai",
     "image": "My Tiny Senpai.jpg",
     "release": "2023-07-02",
@@ -13769,7 +13947,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00062",
+    "id": "tamil-anime-00063",
     "title": "The God of High School",
     "image": "The God of High School.jpg",
     "release": "2020-07-06",
@@ -13960,7 +14138,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00063",
+    "id": "tamil-anime-00064",
     "title": "INVINCIBLE",
     "image": "INVINCIBLE.jpg",
     "release": "2023-11-10",
@@ -14086,7 +14264,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00064",
+    "id": "tamil-anime-00065",
     "title": "Jentry Chau vs the Underworld",
     "image": "Jentry Chau vs the Underworld.jpg",
     "release": "2026-08-09",
@@ -14238,7 +14416,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00065",
+    "id": "tamil-anime-00066",
     "title": "365 Days to the Wedding",
     "image": "365 Days to the Wedding.jpg",
     "release": "2024-10-03",
@@ -14416,7 +14594,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00066",
+    "id": "tamil-anime-00067",
     "title": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World",
     "image": "As a Reincarnated Aristocrat, I'll Use My Appraisal Skill to Rise in the World.jpg",
     "release": "2026-08-09",
@@ -14594,7 +14772,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00067",
+    "id": "tamil-anime-00068",
     "title": "Mashle Magic And Muscles",
     "image": "Mashle Magic And Muscles.jpg",
     "release": "2023-04-08",
@@ -14772,7 +14950,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00068",
+    "id": "tamil-anime-00069",
     "title": "Chillin' in Another World with Level 2 Super Cheat Powers",
     "image": "Chillin' in Another World with Level 2 Super Cheat Powers.jpg",
     "release": "2024-04-08",
@@ -14950,7 +15128,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00069",
+    "id": "tamil-anime-00070",
     "title": "Good Bye Dragon Life",
     "image": "Good Bye Dragon Life.jpg",
     "release": "2024-10-04",
@@ -15128,7 +15306,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00070",
+    "id": "tamil-anime-00071",
     "title": "Berserk of Gluttony",
     "image": "Berserk of Gluttony.jpg",
     "release": "2023-10-02",
@@ -15306,7 +15484,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00071",
+    "id": "tamil-anime-00072",
     "title": "A Couple of Cuckoos",
     "image": "A Couple of Cuckoos.jpg",
     "release": "2022-04-24",
@@ -15484,7 +15662,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00072",
+    "id": "tamil-anime-00073",
     "title": "Marvel's Future Avengers",
     "image": "Marvel's Future Avengers.jpg",
     "release": "2017-07-22",
@@ -15714,7 +15892,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00073",
+    "id": "tamil-anime-00074",
     "title": "Zom 100 Bucket List of the Dead",
     "image": "Zom 100 Bucket List of the Dead.jpg",
     "release": "2023-07-09",
@@ -15892,7 +16070,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00074",
+    "id": "tamil-anime-00075",
     "title": "Tomo-chan Is a Girl!",
     "image": "Tomo-chan Is a Girl!.jpg",
     "release": "2023-01-05",
@@ -16083,7 +16261,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00075",
+    "id": "tamil-anime-00076",
     "title": "Ranking of Kings The Treasure Chest of Courage",
     "image": "Ranking of Kings The Treasure Chest of Courage.jpg",
     "release": "2023-04-14",
@@ -16235,7 +16413,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00076",
+    "id": "tamil-anime-00077",
     "title": "Ranking of Kings",
     "image": "Ranking of Kings.jpg",
     "release": "2021-10-15",
@@ -16556,7 +16734,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00077",
+    "id": "tamil-anime-00078",
     "title": "RADIANT",
     "image": "RADIANT.jpg",
     "release": "2018-10-06",
@@ -16851,7 +17029,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00078",
+    "id": "tamil-anime-00079",
     "title": "The Ancient Magus' Bride",
     "image": "The Ancient Magus' Bride.jpg",
     "release": "2016-08-13",
@@ -17185,7 +17363,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00079",
+    "id": "tamil-anime-00080",
     "title": "Dead Mount Death Play",
     "image": "Dead Mount Death Play.jpg",
     "release": "2023-04-11",
@@ -17519,7 +17697,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00080",
+    "id": "tamil-anime-00081",
     "title": "An Archdemon's Dilemma How to Love Your Elf Bride",
     "image": "An Archdemon's Dilemma How to Love Your Elf Bride.jpg",
     "release": "2026-08-09",
@@ -17697,7 +17875,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00081",
+    "id": "tamil-anime-00082",
     "title": "True Beauty",
     "image": "True Beauty.jpg",
     "release": "2024-08-08",
@@ -17888,7 +18066,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00082",
+    "id": "tamil-anime-00083",
     "title": "Metallic Rouge",
     "image": "Metallic Rouge.jpg",
     "release": "2024-01-11",
@@ -18066,7 +18244,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00083",
+    "id": "tamil-anime-00084",
     "title": "I'll Become a Villainess Who Goes Down in History",
     "image": "I'll Become a Villainess Who Goes Down in History.jpg",
     "release": "2024-10-01",
@@ -18257,7 +18435,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00084",
+    "id": "tamil-anime-00085",
     "title": "Pokémon Horizons The Series",
     "image": "Pokémon Horizons The Series.jpg",
     "release": "2023-04-14",
@@ -18318,7 +18496,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00085",
+    "id": "tamil-anime-00086",
     "title": "Demon Lord, Retry!",
     "image": "Demon Lord, Retry!.jpg",
     "release": "2019-07-04",
@@ -18496,7 +18674,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00086",
+    "id": "tamil-anime-00087",
     "title": "You are Ms. Servant",
     "image": "You are Ms. Servant.jpg",
     "release": "2024-10-06",
@@ -18674,7 +18852,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00087",
+    "id": "tamil-anime-00088",
     "title": "Vinland Saga",
     "image": "Vinland Saga.jpg",
     "release": "2019-07-08",
@@ -19008,7 +19186,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00088",
+    "id": "tamil-anime-00089",
     "title": "Assassination Classroom",
     "image": "Assassination Classroom.jpg",
     "release": "2013-10-06",
@@ -19355,7 +19533,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00089",
+    "id": "tamil-anime-00090",
     "title": "Dan Da Dan",
     "image": "Dan Da Dan.jpg",
     "release": "2024-10-04",
@@ -19533,7 +19711,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00090",
+    "id": "tamil-anime-00091",
     "title": "Kiteretsu",
     "image": "Kiteretsu.jpg",
     "release": "1988-03-27",
@@ -20088,7 +20266,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00091",
+    "id": "tamil-anime-00092",
     "title": "The Weakest Tamer Began a Journey to Pick Up Trash",
     "image": "The Weakest Tamer Began a Journey to Pick Up Trash.jpg",
     "release": "2024-01-12",
@@ -20266,7 +20444,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00092",
+    "id": "tamil-anime-00093",
     "title": "Nina the Starry Bride",
     "image": "Nina the Starry Bride.jpg",
     "release": "2024-10-10",
@@ -20444,7 +20622,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00093",
+    "id": "tamil-anime-00094",
     "title": "Dragon Ball",
     "image": "Dragon Ball.jpg",
     "release": "1986-02-26",
@@ -21207,7 +21385,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00094",
+    "id": "tamil-anime-00095",
     "title": "Tsukimichi -Moonlit Fantasy",
     "image": "Tsukimichi -Moonlit Fantasy.jpg",
     "release": "2021-07-07",
@@ -21554,7 +21732,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00095",
+    "id": "tamil-anime-00096",
     "title": "BLUE LOCK",
     "image": "BLUE LOCK.jpg",
     "release": "2022-10-09",
@@ -21758,7 +21936,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00096",
+    "id": "tamil-anime-00097",
     "title": "Teen Titans",
     "image": "Teen Titans.jpg",
     "release": "2026-08-09",
@@ -21949,7 +22127,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00097",
+    "id": "tamil-anime-00098",
     "title": "Timon and Pumbaa",
     "image": "Timon and Pumbaa.jpg",
     "release": "2026-08-09",
@@ -22244,7 +22422,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00098",
+    "id": "tamil-anime-00099",
     "title": "Darling in the FranXX",
     "image": "Darling in the FranXX.jpg",
     "release": "2018-01-13",
@@ -22578,7 +22756,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00099",
+    "id": "tamil-anime-00100",
     "title": "Haikyu!!",
     "image": "Haikyu!!.jpg",
     "release": "2014-04-06",
@@ -22925,7 +23103,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00100",
+    "id": "tamil-anime-00101",
     "title": "Iron Man",
     "image": "Iron Man.jpg",
     "release": "2010-10-01",
@@ -23116,7 +23294,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00101",
+    "id": "tamil-anime-00102",
     "title": "Ninja Hattori Returns",
     "image": "Ninja Hattori Returns.jpg",
     "release": "2026-08-09",
@@ -23814,7 +23992,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00102",
+    "id": "tamil-anime-00103",
     "title": "Star Wars Rebels",
     "image": "Star Wars Rebels.jpg",
     "release": "2026-08-09",
@@ -24031,7 +24209,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00103",
+    "id": "tamil-anime-00104",
     "title": "Kid vs. Kat",
     "image": "Kid vs. Kat.jpg",
     "release": "2026-08-09",
@@ -24391,7 +24569,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00104",
+    "id": "tamil-anime-00105",
     "title": "Marvel's Avengers",
     "image": "Marvel's Avengers.jpg",
     "release": "2026-08-09",
@@ -24712,7 +24890,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00105",
+    "id": "tamil-anime-00106",
     "title": "The Avengers Earth's Mightiest Heroes",
     "image": "The Avengers Earth's Mightiest Heroes.jpg",
     "release": "2026-08-09",
@@ -25072,7 +25250,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00106",
+    "id": "tamil-anime-00107",
     "title": "Phineas and Ferb",
     "image": "Phineas and Ferb.jpg",
     "release": "2026-08-09",
@@ -25575,7 +25753,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00107",
+    "id": "tamil-anime-00108",
     "title": "Gravity Falls",
     "image": "Gravity Falls.jpg",
     "release": "2026-08-09",
@@ -25857,7 +26035,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00108",
+    "id": "tamil-anime-00109",
     "title": "Marvel's Hulk and the Agents of S.M.A.S.H",
     "image": "Marvel's Hulk and the Agents of S.M.A.S.H.jpg",
     "release": "2026-08-09",
@@ -26217,7 +26395,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00109",
+    "id": "tamil-anime-00110",
     "title": "Kick Buttowski Suburban Daredevil",
     "image": "Kick Buttowski Suburban Daredevil.jpg",
     "release": "2026-08-09",
@@ -26655,7 +26833,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00110",
+    "id": "tamil-anime-00111",
     "title": "American Dragon Jake Long",
     "image": "American Dragon Jake Long.jpg",
     "release": "2026-08-09",
@@ -27080,7 +27258,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00111",
+    "id": "tamil-anime-00112",
     "title": "Guardians of the Galaxy",
     "image": "Guardians of the Galaxy.jpg",
     "release": "2026-08-09",
@@ -27440,7 +27618,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00112",
+    "id": "tamil-anime-00113",
     "title": "Big City Greens",
     "image": "Big City Greens.jpg",
     "release": "2026-08-09",
@@ -27852,7 +28030,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00113",
+    "id": "tamil-anime-00114",
     "title": "Dragon Ball Super",
     "image": "Dragon Ball Super.jpg",
     "release": "2015-07-05",
@@ -28589,7 +28767,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00114",
+    "id": "tamil-anime-00115",
     "title": "The Incredible Hulk",
     "image": "The Incredible Hulk.jpg",
     "release": "2026-08-09",
@@ -28715,7 +28893,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00115",
+    "id": "tamil-anime-00116",
     "title": "Ninja Hattori",
     "image": "Ninja Hattori.jpg",
     "release": "2026-08-09",
@@ -29426,7 +29604,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00116",
+    "id": "tamil-anime-00117",
     "title": "Digimon Adventure",
     "image": "Digimon Adventure.jpg",
     "release": "2020-04-05",
@@ -29760,7 +29938,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00117",
+    "id": "tamil-anime-00118",
     "title": "TRON Uprising",
     "image": "TRON Uprising.jpg",
     "release": "2026-08-09",
@@ -30029,7 +30207,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00118",
+    "id": "tamil-anime-00119",
     "title": "Marvel's Spider-Man",
     "image": "Marvel's Spider-Man.jpg",
     "release": "2026-08-09",
@@ -30389,7 +30567,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00119",
+    "id": "tamil-anime-00120",
     "title": "Marvel's Ultimate Spider-Man",
     "image": "Marvel's Ultimate Spider-Man.jpg",
     "release": "2026-08-09",
@@ -30749,7 +30927,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00120",
+    "id": "tamil-anime-00121",
     "title": "BoBoiBoy",
     "image": "BoBoiBoy.jpg",
     "release": "2026-08-09",
@@ -31109,7 +31287,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00121",
+    "id": "tamil-anime-00122",
     "title": "Doraemon",
     "image": "Doraemon.jpg",
     "release": "1979-04-02",
@@ -31807,7 +31985,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00122",
+    "id": "tamil-anime-00123",
     "title": "Quality Assurance in Another World",
     "image": "Quality Assurance in Another World.jpg",
     "release": "2024-07-06",
@@ -31998,7 +32176,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00123",
+    "id": "tamil-anime-00124",
     "title": "Akebi's Sailor Uniform",
     "image": "Akebi's Sailor Uniform.jpg",
     "release": "2026-08-09",
@@ -32176,7 +32354,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00124",
+    "id": "tamil-anime-00125",
     "title": "Gods' Games We Play",
     "image": "Gods' Games We Play.jpg",
     "release": "2024-04-01",
@@ -32367,7 +32545,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00125",
+    "id": "tamil-anime-00126",
     "title": "Kaiju No. 8",
     "image": "Kaiju No. 8.jpg",
     "release": "2024-04-13",
@@ -32532,7 +32710,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00126",
+    "id": "tamil-anime-00127",
     "title": "Dragon Ball Z Kai",
     "image": "Dragon Ball Z Kai.jpg",
     "release": "2009-04-05",
@@ -32905,7 +33083,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00127",
+    "id": "tamil-anime-00128",
     "title": "Banished from the Hero's Party I Decided to Live a Quiet Life in the Countryside",
     "image": "Banished from the Hero's Party I Decided to Live a Quiet Life in the Countryside.jpg",
     "release": "2026-08-09",
@@ -33083,7 +33261,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00128",
+    "id": "tamil-anime-00129",
     "title": "Black Clover",
     "image": "Black Clover.jpg",
     "release": "2017-10-03",
@@ -33768,7 +33946,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00129",
+    "id": "tamil-anime-00130",
     "title": "Alya Sometimes Hides Her Feelings in Russian",
     "image": "Alya Sometimes Hides Her Feelings in Russian.jpg",
     "release": "2024-07-03",
@@ -33946,7 +34124,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00130",
+    "id": "tamil-anime-00131",
     "title": "The Strongest Magician in the Demon Lord's Army Was a Human",
     "image": "The Strongest Magician in the Demon Lord's Army Was a Human.jpg",
     "release": "2026-08-09",
@@ -34124,7 +34302,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00131",
+    "id": "tamil-anime-00132",
     "title": "Bye Bye Earth",
     "image": "Bye Bye Earth.jpg",
     "release": "2024-07-12",
@@ -34276,7 +34454,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00132",
+    "id": "tamil-anime-00133",
     "title": "Makeine Too Many Losing Heroines!",
     "image": "Makeine Too Many Losing Heroines!.jpg",
     "release": "2024-07-14",
@@ -34454,7 +34632,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00133",
+    "id": "tamil-anime-00134",
     "title": "No Longer Allowed in Another World",
     "image": "No Longer Allowed in Another World.jpg",
     "release": "2024-07-09",
@@ -34632,7 +34810,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00134",
+    "id": "tamil-anime-00135",
     "title": "Kim Possible",
     "image": "Kim Possible.jpg",
     "release": "2026-08-09",
@@ -34927,7 +35105,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00135",
+    "id": "tamil-anime-00136",
     "title": "Shinchan Movie The Spicy Kasukabe Dancers",
     "image": "Shinchan Movie The Spicy Kasukabe Dancers.jpg",
     "release": "2026-08-09",
@@ -34948,7 +35126,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00136",
+    "id": "tamil-anime-00137",
     "title": "Doraemon the Movie Nobita's Earth Symphony",
     "image": "Doraemon the Movie Nobita's Earth Symphony.jpg",
     "release": "2026-08-09",
@@ -34969,7 +35147,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00137",
+    "id": "tamil-anime-00138",
     "title": "Jujutsu Kaisen 0",
     "image": "Jujutsu Kaisen 0.jpg",
     "release": "2021-12-24",
@@ -34990,7 +35168,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00138",
+    "id": "tamil-anime-00139",
     "title": "Demon Slayer Kimetsu no Yaiba Infinity Castle",
     "image": "Demon Slayer Kimetsu no Yaiba Infinity Castle.jpg",
     "release": "2025-07-18",
@@ -35011,7 +35189,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00139",
+    "id": "tamil-anime-00140",
     "title": "Lost in Starlight",
     "image": "Lost in Starlight.jpg",
     "release": "2025-05-30",
@@ -35032,7 +35210,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00140",
+    "id": "tamil-anime-00141",
     "title": "Dragon Ball Z Battle of Gods",
     "image": "Dragon Ball Z Battle of Gods.jpg",
     "release": "2013-03-30",
@@ -35053,7 +35231,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00141",
+    "id": "tamil-anime-00142",
     "title": "Shinchan The Movie Mr. Smelly's Ambition",
     "image": "Shinchan The Movie Mr. Smelly's Ambition.jpg",
     "release": "2026-08-09",
@@ -35074,7 +35252,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00142",
+    "id": "tamil-anime-00143",
     "title": "The SpongeBob SquarePants Movie",
     "image": "The SpongeBob SquarePants Movie.jpg",
     "release": "2026-08-09",
@@ -35095,7 +35273,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00143",
+    "id": "tamil-anime-00144",
     "title": "The Adventures of Tintin",
     "image": "The Adventures of Tintin.jpg",
     "release": "2026-08-09",
@@ -35116,7 +35294,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00144",
+    "id": "tamil-anime-00145",
     "title": "Pokémon the Movie Hoopa and the Clash of Ages",
     "image": "Pokémon the Movie Hoopa and the Clash of Ages.jpg",
     "release": "2026-08-09",
@@ -35137,7 +35315,7 @@
     "episodes": []
   },
   {
-    "id": "tamil-anime-00145",
+    "id": "tamil-anime-00146",
     "title": "Naruto",
     "image": "Naruto.jpg",
     "release": "2002-10-03",
@@ -38019,7 +38197,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00146",
+    "id": "tamil-anime-00147",
     "title": "Naruto Shippuden",
     "image": "Naruto Shippuden.jpg",
     "release": "2007-02-15",
@@ -42734,7 +42912,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00147",
+    "id": "tamil-anime-00148",
     "title": "Solo Leveling",
     "image": "Solo Leveling.jpg",
     "release": "2024-01-07",
@@ -43081,7 +43259,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00148",
+    "id": "tamil-anime-00149",
     "title": "Sausage Party Foodtopia",
     "image": "Sausage Party Foodtopia.jpg",
     "release": "2026-08-10",
@@ -43311,7 +43489,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00149",
+    "id": "tamil-anime-00150",
     "title": "Jujutsu Kaisen",
     "image": "Jujutsu Kaisen.jpg",
     "release": "2020-10-03",
@@ -44100,7 +44278,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00150",
+    "id": "tamil-anime-00151",
     "title": "Attack on Titan",
     "image": "Attack on Titan.jpg",
     "release": "2013-04-07",
@@ -45279,7 +45457,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00151",
+    "id": "tamil-anime-00152",
     "title": "Demon Slayer",
     "image": "Demon Slayer.jpg",
     "release": "2016-04-07",
@@ -46120,7 +46298,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00152",
+    "id": "tamil-anime-00153",
     "title": "Black Butler",
     "image": "Black Butler.jpg",
     "release": "2008-10-03",
@@ -46454,7 +46632,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00153",
+    "id": "tamil-anime-00154",
     "title": "Fire Force",
     "image": "Fire Force.jpg",
     "release": "2019-07-06",
@@ -47425,7 +47603,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00154",
+    "id": "tamil-anime-00155",
     "title": "The Apothecary Diaries",
     "image": "The Apothecary Diaries.jpg",
     "release": "2023-10-22",
@@ -48071,7 +48249,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00155",
+    "id": "tamil-anime-00156",
     "title": "My Hero Academia",
     "image": "My Hero Academia.jpg",
     "release": "2016-04-03",
@@ -50303,7 +50481,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00156",
+    "id": "tamil-anime-00157",
     "title": "Shinchan",
     "image": "Shinchan.jpg",
     "release": "2007-02-25",
@@ -58281,7 +58459,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00157",
+    "id": "tamil-anime-00158",
     "title": "Daemons of the Shadow Realm",
     "image": "Daemons of the Shadow Realm.jpg",
     "release": "2026-04-04",
@@ -58511,7 +58689,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00158",
+    "id": "tamil-anime-00159",
     "title": "Hanaori-san Still Wants to Fight in the Next Life",
     "image": "Hanaori-san Still Wants to Fight in the Next Life.jpg",
     "release": "2026-07-12",
@@ -58572,7 +58750,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00159",
+    "id": "tamil-anime-00160",
     "title": "Chainsmoker Cat",
     "image": "Chainsmoker Cat.jpg",
     "release": "2026-07-03",
@@ -58672,7 +58850,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00160",
+    "id": "tamil-anime-00161",
     "title": "Tomb Raider King",
     "image": "Tomb Raider King.jpg",
     "release": "2026-07-09",
@@ -58746,7 +58924,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00161",
+    "id": "tamil-anime-00162",
     "title": "Trapped in a Dating Sim The World of Otome Games Is Tough for Mobs",
     "image": "Trapped in a Dating Sim The World of Otome Games Is Tough for Mobs.jpg",
     "release": "2022-04-03",
@@ -58976,7 +59154,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00162",
+    "id": "tamil-anime-00163",
     "title": "The Exiled Heavy Knight Knows How to Game the System",
     "image": "The Exiled Heavy Knight Knows How to Game the System.jpg",
     "release": "2026-07-03",
@@ -59063,7 +59241,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00163",
+    "id": "tamil-anime-00164",
     "title": "That Time I Got Reincarnated as a Slime",
     "image": "That Time I Got Reincarnated as a Slime.jpg",
     "release": "2018-10-02",
@@ -60190,7 +60368,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00164",
+    "id": "tamil-anime-00165",
     "title": "Arifureta From Commonplace to World’s Strongest",
     "image": "Arifureta From Commonplace to World’s Strongest.jpg",
     "release": "2026-10-11",
@@ -61096,7 +61274,7 @@
     ]
   },
   {
-    "id": "tamil-anime-00165",
+    "id": "tamil-anime-00166",
     "title": "Doraemon",
     "image": "Doraemon.jpg",
     "release": "2005-04-15",
@@ -63827,184 +64005,6 @@
         "image": "doraemon/s14e52.jpg",
         "duration": "25 min",
         "epDate": "August 9, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      }
-    ]
-  },
-  {
-    "id": "tamil-anime-00166",
-    "title": "Thunder 3",
-    "image": "Thunder 3.jpg",
-    "release": "2026-07-09",
-    "language": "Tamil",
-    "year": "2026",
-    "category": "Adventure, Drama, Sci-Fi",
-    "duration": "12 Episodes",
-    "director": "UNEND",
-    "starring": "Animax Broadcast Japan, arma bianca, BS Fuji, Fuji TV, Hakuhodo, Kansai TV, KLOCKWORX, Kodansha, newgin, Slow Curve",
-    "story": "Three ordinary schoolboys come into possession of a DVD that supposedly opens a gateway to a parallel universe, but when their backs are turned Pyontaro’s little sister Futaba passes through and gets kidnapped by the aliens that have overrun that version of Earth! Discovering that their cartoonish bodies make them supermen in the hyper-realistic parallel universe, the boys set out to rescue Futaba.",
-    "p360": "",
-    "p720": "",
-    "p1080": "",
-    "created_at": "2026-12-11",
-    "status": "active",
-    "type": "anime",
-    "contentType": "series",
-    "episodes": [
-      {
-        "episodeId": "ep-s01e001-spfz",
-        "seasonNumber": 1,
-        "episodeNumber": 1,
-        "title": "SMALL THREE",
-        "image": "thunder-3/1.jpg",
-        "duration": "24 min",
-        "epDate": "August 9, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e002-u1e5",
-        "seasonNumber": 1,
-        "episodeNumber": 2,
-        "title": "MULTIVERSE",
-        "image": "thunder-3/2.jpg",
-        "duration": "24 min",
-        "epDate": "August 9, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e003-wpnz",
-        "seasonNumber": 1,
-        "episodeNumber": 3,
-        "title": "ALIENS",
-        "image": "thunder-3/3.jpg",
-        "duration": "24 min",
-        "epDate": "August 9, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e004-o0z4",
-        "seasonNumber": 1,
-        "episodeNumber": 4,
-        "title": "Season 1 Episode 4",
-        "image": "thunder-3/4.jpg",
-        "duration": "24 min",
-        "epDate": "August 19, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e005-oc2v",
-        "seasonNumber": 1,
-        "episodeNumber": 5,
-        "title": "Season 1 Episode 5",
-        "image": "thunder-3/5.jpg",
-        "duration": "24 min",
-        "epDate": "August 19, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e006-n5ml",
-        "seasonNumber": 1,
-        "episodeNumber": 6,
-        "title": "Season 1 Episode 6",
-        "image": "thunder-3/6.jpg",
-        "duration": "24 min",
-        "epDate": "August 19, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e007-ixj0",
-        "seasonNumber": 1,
-        "episodeNumber": 7,
-        "title": "Season 1 Episode 7",
-        "image": "thunder-3/7.jpg",
-        "duration": "24 min",
-        "epDate": "August 21, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e008-7zbb",
-        "seasonNumber": 1,
-        "episodeNumber": 8,
-        "title": "Season 1 Episode 8",
-        "image": "thunder-3/8.jpg",
-        "duration": "24 min",
-        "epDate": "December 5, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e009-e30c",
-        "seasonNumber": 1,
-        "episodeNumber": 9,
-        "title": "Season 1 Episode 9",
-        "image": "thunder-3/9.jpg",
-        "duration": "24 min",
-        "epDate": "December 5, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e010-6kc1",
-        "seasonNumber": 1,
-        "episodeNumber": 10,
-        "title": "Season 1 Episode 10",
-        "image": "thunder-3/10.jpg",
-        "duration": "24 min",
-        "epDate": "December 5, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e011-r6ri",
-        "seasonNumber": 1,
-        "episodeNumber": 11,
-        "title": "Season 1 Episode 11",
-        "image": "thunder-3/11.jpg",
-        "duration": "24 min",
-        "epDate": "December 5, 2026",
-        "clickurl": "",
-        "rawKey": "",
-        "filename": "",
-        "sizeFormatted": ""
-      },
-      {
-        "episodeId": "ep-s01e012-0nmu",
-        "seasonNumber": 1,
-        "episodeNumber": 12,
-        "title": "Season 1 Episode 12",
-        "image": "thunder-3/12.jpg",
-        "duration": "24 min",
-        "epDate": "December 5, 2026",
         "clickurl": "",
         "rawKey": "",
         "filename": "",

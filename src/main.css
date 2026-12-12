@@ -7351,12 +7351,73 @@ a:focus-visible, button:focus-visible {
     color: #34d399;
 }
 
+.anime-simple-filter-panel {
+    background: linear-gradient(145deg, rgba(16, 22, 34, 0.9) 0%, rgba(10, 14, 22, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 15px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
 .anime-filter-toolbar {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
     flex-wrap: wrap;
+}
+
+.anime-filter-selects {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.anime-format-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.anime-filter-status-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.anime-filter-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.anime-filter-reset-btn {
+    padding: 5px 11px;
+    border-radius: 9999px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.2s ease;
+}
+
+.anime-filter-reset-btn:hover {
+    background: rgba(239, 68, 68, 0.25);
+    color: #ffffff;
 }
 
 .anime-search-box {
@@ -7410,8 +7471,7 @@ a:focus-visible, button:focus-visible {
     align-items: center;
     gap: 8px;
     overflow-x: auto;
-    padding-bottom: 6px;
-    margin-bottom: 8px;
+    padding-bottom: 2px;
 }
 
 .anime-pill-btn {
@@ -7675,6 +7735,23 @@ a:focus-visible, button:focus-visible {
     color: #34d399;
 }
 
+.anime-seasons-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.anime-season-btn {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    border-radius: 10px;
+}
+
 .anime-ep-controls-row {
     display: flex;
     align-items: center;
@@ -7713,20 +7790,20 @@ a:focus-visible, button:focus-visible {
     font-size: 12px;
 }
 
-/* Episode Playlist Cards with BIG 70%-width Episode Image */
+/* Episode Playlist Cards with BIG 100%-width Episode Image */
 .anime-episodes-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
 }
 
 .anime-episode-card {
     display: flex;
+    flex-direction: column;
     align-items: stretch;
-    justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     padding: 12px;
-    border-radius: 15px;
+    border-radius: 16px;
     background: linear-gradient(135deg, rgba(16, 30, 34, 0.72) 0%, rgba(11, 15, 24, 0.95) 100%);
     border: 1px solid rgba(16, 185, 129, 0.22);
     border-left: 4px solid #10b981;
@@ -7747,8 +7824,8 @@ a:focus-visible, button:focus-visible {
 
 .anime-episode-thumb {
     position: relative;
-    width: 70%;
-    flex: 0 0 70%;
+    width: 100%;
+    flex: none;
     aspect-ratio: 16 / 9;
     border-radius: 12px;
     overflow: hidden;
@@ -7860,16 +7937,20 @@ a:focus-visible, button:focus-visible {
 }
 
 .anime-episode-side {
-    width: 30%;
-    flex: 1 1 30%;
+    width: 100%;
+    flex: none;
     min-width: 0;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 12px;
 }
 
 .anime-ep-side-top {
+    flex: 1 1 220px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -7949,13 +8030,16 @@ a:focus-visible, button:focus-visible {
 
 .anime-ep-actions {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
+    flex-shrink: 0;
 }
 
 .anime-ep-action-btn {
-    width: 100% !important;
-    padding: 9px 12px !important;
+    width: auto !important;
+    min-width: 112px;
+    padding: 9px 14px !important;
     font-size: 12.5px !important;
     height: 36px !important;
     justify-content: center;
@@ -8012,79 +8096,39 @@ a:focus-visible, button:focus-visible {
     .header-anime-pill {
         padding: 6px 9px;
     }
+    .anime-filter-selects {
+        width: 100%;
+    }
+    .anime-filter-selects .anime-sort-select {
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+    }
     .anime-episode-card {
         flex-direction: column;
-        padding: 12px;
-        gap: 12px;
+        padding: 10px;
+        gap: 10px;
     }
     .anime-episode-thumb {
-        width: 70%;
-        flex: none;
-        margin: 0 auto;
-    }
-    .anime-episode-side {
         width: 100%;
         flex: none;
     }
-    .anime-episode-card.is-coming-soon {
-    border-left-color: #f59e0b;
-    border-color: rgba(245, 158, 11, 0.22);
-    background: linear-gradient(135deg, rgba(24, 20, 14, 0.72) 0%, rgba(12, 14, 22, 0.94) 100%);
-}
-
-.anime-episode-thumb.coming-soon .anime-episode-thumb-img {
-    opacity: 0.48;
-    filter: grayscale(40%);
-}
-
-.anime-ep-coming-badge {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    padding: 7px 14px;
-    border-radius: 9999px;
-    background: rgba(12, 12, 16, 0.88);
-    border: 1px solid rgba(245, 158, 11, 0.55);
-    color: #fbbf24;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
-}
-
-.anime-ep-coming-btn {
-    width: 100%;
-    height: 36px;
-    border-radius: 9px;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.42);
-    color: #fbbf24;
-    font-size: 12px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-}
-
-.anime-continue-btn.coming-soon {
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #fbbf24;
-    box-shadow: none;
-    cursor: default;
-}
-
-.anime-ep-actions {
+    .anime-episode-side {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .anime-ep-side-top {
+        flex: none;
+    }
+    .anime-ep-actions {
+        width: 100%;
         display: grid;
         grid-template-columns: 1fr 1fr;
+    }
+    .anime-ep-action-btn {
+        width: 100% !important;
+        min-width: 0;
     }
 }
 

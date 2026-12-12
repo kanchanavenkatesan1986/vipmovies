@@ -20,6 +20,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const HISTORY_FILE = path.join(__dirname, 'history.json');
 const CATALOGS_DIR = path.join(__dirname, 'catalogs');
 const TMP_DIR = path.join(__dirname, '.tmp');
+const SOURCES_CACHE_FILE = path.join(CATALOGS_DIR, 'tamil_anime_sources.json');
 
 [CATALOGS_DIR, TMP_DIR].forEach((dir) => {
   if (!fs.existsSync(dir)) {
@@ -119,6 +120,83 @@ function saveCatalog(catalog, category = 'tamil', year = '2026') {
     const file = getCatalogFile(category, year);
     fs.writeFileSync(file, JSON.stringify(catalog, null, 2), 'utf8');
   } catch {}
+}
+
+function loadAnimeSourcesCache() {
+  try {
+    if (fs.existsSync(SOURCES_CACHE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SOURCES_CACHE_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {}
+  return {};
+}
+
+function saveAnimeSourcesCache(cache) {
+  try {
+    fs.writeFileSync(SOURCES_CACHE_FILE, JSON.stringify(cache || {}, null, 2), 'utf8');
+  } catch {}
+}
+
+function parseEpisodeSelectionSpec(specStr = '') {
+  const clean = String(specStr || '').trim();
+  if (!clean || clean.toLowerCase() === 'all') return null;
+
+  const epNumbers = new Set();
+  const specificPairs = new Set();
+  const tokens = clean.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+
+  for (const token of tokens) {
+    const seRange = token.match(/^s?(\d+)(?:e|x)(\d+)-s?(\d+)?(?:e|x)?(\d+)$/i);
+    if (seRange) {
+      const sNum = parseInt(seRange[1], 10);
+      const startE = parseInt(seRange[2], 10);
+      const endE = parseInt(seRange[4], 10);
+      if (!Number.isNaN(sNum) && !Number.isNaN(startE) && !Number.isNaN(endE)) {
+        const lo = Math.min(startE, endE);
+        const hi = Math.max(startE, endE);
+        for (let e = lo; e <= hi; e++) specificPairs.add(`${sNum}x${e}`);
+      }
+      continue;
+    }
+
+    const seSingle = token.match(/^s?(\d+)(?:e|x)(\d+)$/i);
+    if (seSingle) {
+      const sNum = parseInt(seSingle[1], 10);
+      const eNum = parseInt(seSingle[2], 10);
+      if (!Number.isNaN(sNum) && !Number.isNaN(eNum)) {
+        specificPairs.add(`${sNum}x${eNum}`);
+      }
+      continue;
+    }
+
+    const rangeMatch = token.match(/^(\d+)-(\d+)$/);
+    if (rangeMatch) {
+      const start = parseInt(rangeMatch[1], 10);
+      const end = parseInt(rangeMatch[2], 10);
+      if (!Number.isNaN(start) && !Number.isNaN(end)) {
+        const lo = Math.min(start, end);
+        const hi = Math.max(start, end);
+        for (let n = lo; n <= hi; n++) epNumbers.add(n);
+      }
+      continue;
+    }
+
+    const epOnly = token.replace(/^e(?:p)?/i, '');
+    if (/^\d+$/.test(epOnly)) {
+      epNumbers.add(parseInt(epOnly, 10));
+    }
+  }
+
+  if (epNumbers.size === 0 && specificPairs.size === 0) return null;
+  return { raw: clean, epNumbers, specificPairs };
+}
+
+function matchesEpisodeSelection(ep, spec) {
+  if (!spec) return true;
+  const sNum = Number(ep?.seasonNumber) || 1;
+  const eNum = Number(ep?.episodeNumber) || 1;
+  return spec.specificPairs.has(`${sNum}x${eNum}`) || spec.epNumbers.has(eNum);
 }
 
 async function fetchTextWithRetry(url, headers = {}, retries = 4, timeoutMs = 25000) {
@@ -672,7 +750,6 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
   cleanupTmpDir();
 
   const history = loadHistory();
-  const r2 = new R2Client(userConfig);
   const d1 = new D1Client();
 
   const {
@@ -686,7 +763,10 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
     autoSyncD1 = true,
     idStartOffset = 1,
     urlMode = 'path',
-    animePhaseMode = 'both'
+    animePhaseMode = 'both',
+    targetAnimeId = '',
+    targetAnimeSlug = '',
+    targetEpisodesSpec = ''
   } = userConfig;
 
   const rootListingUrl = normalizeListingRoot(sourceUrl);
@@ -698,6 +778,12 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
   const d1Table = useDedicatedAnimeStore ? 'tamil_anime' : `${cleanCategory}_${cleanYear}`;
   const idPrefix = useDedicatedAnimeStore ? 'tamil-anime' : `${cleanCategory}-${cleanYear}`;
   const r2RootFolder = useDedicatedAnimeStore ? 'anime/' : `${cleanCategory}/${cleanYear}/`;
+  const r2 = new R2Client(userConfig);
+
+  const epSelectionSpec = parseEpisodeSelectionSpec(targetEpisodesSpec);
+  const cleanTargetId = String(targetAnimeId || '').trim();
+  const cleanTargetSlug = slugifyAnime(targetAnimeSlug || '');
+  const isSingleAnimeMode = Boolean(cleanTargetId || cleanTargetSlug);
 
   const stats = {
     currentPage: 1,
@@ -715,7 +801,7 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
   broadcast('stats', stats);
   broadcast('log', '==================================================');
   broadcast('log', '🐉 WatchAnimeWorld 2-Stage Tamil Auto-Pipeline Initialized');
-  broadcast('log', `Mode: ${animePhaseMode} | Target R2: ${r2RootFolder}{anime-folder}/{file} | D1: ${d1Table}`);
+  broadcast('log', `Mode: ${animePhaseMode}${isSingleAnimeMode ? ` | Single Anime Target: ${cleanTargetId || cleanTargetSlug}` : ''}${epSelectionSpec ? ` | Episodes: ${epSelectionSpec.raw}` : ''} | Target R2: ${r2RootFolder}{anime-folder}/{file} | D1: ${d1Table}`);
   broadcast('log', `FFmpeg Binary: ${FFMPEG_BIN}`);
   broadcast('log', '==================================================');
 
@@ -745,65 +831,140 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
     const safeIdStart = Math.max(parseInt(idStartOffset, 10) || 1, maxExistingIdNum + 1);
     broadcast('log', `[D1 CHECK] Found ${existingD1List.length} existing records in "${d1Table}". New items start at #${String(safeIdStart).padStart(5, '0')}.`);
 
-    // 2. Discover pages & all Tamil anime listings
-    const firstPageUrl = buildAnimeListingPageUrl(rootListingUrl, 1);
-    const firstHtml = await fetchTextWithRetry(firstPageUrl);
-    let detectedTotalPages = detectTotalListingPages(firstHtml);
-    if (!autoAllPages && customEndPage && parseInt(customEndPage, 10) > 0) {
-      detectedTotalPages = parseInt(customEndPage, 10);
-    }
+    const localCatalog = loadCatalog(cleanCategory, cleanYear);
+    const sourcesCache = loadAnimeSourcesCache();
+    let plannedItems = [];
 
-    const firstPageNum = Math.max(1, parseInt(startPage, 10) || 1);
-    const lastPageNum = Math.max(firstPageNum, detectedTotalPages);
-    stats.totalPages = lastPageNum;
-    broadcast('stats', stats);
+    // Fast path for Single Anime Upload when source href is already cached
+    if (isSingleAnimeMode) {
+      const findMatchingRecord = () => {
+        const allRecs = [...(Array.isArray(existingD1List) ? existingD1List : []), ...(Array.isArray(localCatalog) ? localCatalog : [])];
+        return allRecs.find((rec) => {
+          if (!rec) return false;
+          if (cleanTargetId && rec.id === cleanTargetId) return true;
+          if (cleanTargetSlug && rec.title && slugifyAnime(rec.title) === cleanTargetSlug) return true;
+          return false;
+        }) || null;
+      };
 
-    broadcast('log', `\n[DISCOVERY] Scanning Tamil Anime Pages ${firstPageNum} to ${lastPageNum}...`);
+      const matchedRec = findMatchingRecord();
+      const targetSlug = matchedRec?.title ? slugifyAnime(matchedRec.title) : cleanTargetSlug;
+      let cachedSource = targetSlug ? sourcesCache[targetSlug] : null;
+      if (!cachedSource && cleanTargetId) {
+        cachedSource = Object.values(sourcesCache).find((s) => s && s.id === cleanTargetId) || null;
+      }
 
-    const discoveredItems = [];
-    const seenUrls = new Set();
-
-    for (let p = firstPageNum; p <= lastPageNum; p++) {
-      if (stopRequested) break;
-      const pageUrl = buildAnimeListingPageUrl(rootListingUrl, p);
-      broadcast('log', `  -> Scanning Page ${p}/${lastPageNum}: ${pageUrl}`);
-      try {
-        const pageHtml = (p === 1) ? firstHtml : await fetchTextWithRetry(pageUrl);
-        const itemsOnPage = parseListingPage(pageHtml, p);
-
-        for (const item of itemsOnPage) {
-          if (!seenUrls.has(item.href) && item.cleanTitle && item.cleanTitle.length >= 1) {
-            seenUrls.add(item.href);
-            discoveredItems.push({
-              ...item,
-              folderSlug: slugifyAnime(item.cleanTitle),
-              isSeriesHint: item.animeType.toLowerCase() !== 'movie'
-            });
-          }
-        }
-        if (p < lastPageNum) {
-          await new Promise((r) => setTimeout(r, 250));
-        }
-      } catch (pageErr) {
-        broadcast('log', `  [WARN] Page ${p} scan skipped: ${pageErr.message}`);
+      if (cachedSource && cachedSource.href) {
+        const resolvedId = matchedRec?.id || cachedSource.id || cleanTargetId || `${idPrefix}-${String(safeIdStart).padStart(5, '0')}`;
+        const resolvedTitle = matchedRec?.title || cachedSource.cleanTitle;
+        const resolvedSlug = slugifyAnime(resolvedTitle || cachedSource.cleanTitle);
+        plannedItems = [{
+          id: resolvedId,
+          cleanTitle: resolvedTitle,
+          rawTitle: cachedSource.rawTitle || resolvedTitle,
+          href: cachedSource.href,
+          animeType: cachedSource.animeType || (matchedRec?.contentType === 'movie' ? 'Movie' : 'Series'),
+          posterThumb: cachedSource.posterThumb || '',
+          pageNum: cachedSource.pageNum || 1,
+          folderSlug: resolvedSlug,
+          isSeriesHint: (matchedRec?.contentType || cachedSource.animeType || 'series').toLowerCase() !== 'movie',
+          existingRecord: matchedRec || null
+        }];
+        stats.totalPages = 1;
+        stats.totalMoviesEstimated = 1;
+        broadcast('stats', stats);
+        broadcast('log', `[SINGLE ANIME CACHE HIT] Fast-targeting "${resolvedTitle}" (${resolvedId}) without rescanning all pages.`);
       }
     }
 
-    const totalItems = discoveredItems.length;
-    stats.totalMoviesEstimated = totalItems;
-    broadcast('stats', stats);
-    broadcast('log', `\n✓ Discovered ${totalItems} Tamil anime & movie titles across ${lastPageNum} pages.`);
+    if (plannedItems.length === 0) {
+      // 2. Discover pages & Tamil anime listings
+      const firstPageUrl = buildAnimeListingPageUrl(rootListingUrl, 1);
+      const firstHtml = await fetchTextWithRetry(firstPageUrl);
+      let detectedTotalPages = detectTotalListingPages(firstHtml);
+      if (!autoAllPages && customEndPage && parseInt(customEndPage, 10) > 0) {
+        detectedTotalPages = parseInt(customEndPage, 10);
+      }
 
-    // Assign IDs cleanly: reuse matching D1 ID if present, otherwise assign safeIdStart..N in reverse order
-    let nextNewSeq = safeIdStart;
-    const reversedDiscovery = [...discoveredItems].reverse(); // oldest on last page first
-    const plannedItems = reversedDiscovery.map((item) => {
-      const existingMatch = existingByTitle.get(item.folderSlug);
-      const assignedId = existingMatch
-        ? existingMatch.id
-        : `${idPrefix}-${String(nextNewSeq++).padStart(5, '0')}`;
-      return { ...item, id: assignedId, existingRecord: existingMatch || null };
-    });
+      const firstPageNum = Math.max(1, parseInt(startPage, 10) || 1);
+      const lastPageNum = Math.max(firstPageNum, detectedTotalPages);
+      stats.totalPages = lastPageNum;
+      broadcast('stats', stats);
+
+      broadcast('log', `\n[DISCOVERY] Scanning Tamil Anime Pages ${firstPageNum} to ${lastPageNum}...`);
+
+      const discoveredItems = [];
+      const seenUrls = new Set();
+
+      for (let p = firstPageNum; p <= lastPageNum; p++) {
+        if (stopRequested) break;
+        const pageUrl = buildAnimeListingPageUrl(rootListingUrl, p);
+        broadcast('log', `  -> Scanning Page ${p}/${lastPageNum}: ${pageUrl}`);
+        try {
+          const pageHtml = (p === 1) ? firstHtml : await fetchTextWithRetry(pageUrl);
+          const itemsOnPage = parseListingPage(pageHtml, p);
+
+          for (const item of itemsOnPage) {
+            if (!seenUrls.has(item.href) && item.cleanTitle && item.cleanTitle.length >= 1) {
+              seenUrls.add(item.href);
+              discoveredItems.push({
+                ...item,
+                folderSlug: slugifyAnime(item.cleanTitle),
+                isSeriesHint: item.animeType.toLowerCase() !== 'movie'
+              });
+            }
+          }
+          if (p < lastPageNum) {
+            await new Promise((r) => setTimeout(r, 250));
+          }
+        } catch (pageErr) {
+          broadcast('log', `  [WARN] Page ${p} scan skipped: ${pageErr.message}`);
+        }
+      }
+
+      const totalItems = discoveredItems.length;
+      broadcast('log', `\n✓ Discovered ${totalItems} Tamil anime & movie titles across ${lastPageNum} pages.`);
+
+      // Assign IDs cleanly: reuse matching D1 ID if present, otherwise assign safeIdStart..N in reverse order
+      let nextNewSeq = safeIdStart;
+      const reversedDiscovery = [...discoveredItems].reverse(); // oldest on last page first
+      plannedItems = reversedDiscovery.map((item) => {
+        const existingMatch = existingByTitle.get(item.folderSlug);
+        const assignedId = existingMatch
+          ? existingMatch.id
+          : `${idPrefix}-${String(nextNewSeq++).padStart(5, '0')}`;
+        return { ...item, id: assignedId, existingRecord: existingMatch || null };
+      });
+
+      // Persist WatchAnimeWorld source URLs locally for instant future Single-Anime uploads
+      plannedItems.forEach((p) => {
+        sourcesCache[p.folderSlug] = {
+          id: p.id,
+          cleanTitle: p.cleanTitle,
+          rawTitle: p.rawTitle,
+          href: p.href,
+          animeType: p.animeType,
+          posterThumb: p.posterThumb || '',
+          pageNum: p.pageNum
+        };
+      });
+      saveAnimeSourcesCache(sourcesCache);
+
+      if (isSingleAnimeMode) {
+        const singleFiltered = plannedItems.filter((p) =>
+          (cleanTargetId && p.id === cleanTargetId) ||
+          (cleanTargetSlug && p.folderSlug === cleanTargetSlug)
+        );
+        if (singleFiltered.length === 0) {
+          throw new Error(`Selected anime (${cleanTargetId || cleanTargetSlug}) was not found on WatchAnimeWorld.`);
+        }
+        plannedItems = singleFiltered;
+        broadcast('log', `[SINGLE ANIME MATCHED] Targeting "${plannedItems[0].cleanTitle}" (${plannedItems[0].id}) only.`);
+      }
+
+      stats.totalMoviesEstimated = plannedItems.length;
+      broadcast('stats', stats);
+    }
 
     broadcast('catalog-init', plannedItems.map((p) => ({
       id: p.id,
@@ -821,7 +982,7 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
         if (rec && rec.id) catalogMap.set(rec.id, rec);
       });
     }
-    loadCatalog(cleanCategory, cleanYear).forEach((rec) => {
+    localCatalog.forEach((rec) => {
       if (rec && rec.id && !catalogMap.has(rec.id)) catalogMap.set(rec.id, rec);
     });
 
@@ -985,6 +1146,9 @@ async function startAnimePipeline(userConfig = {}, broadcast = console.log) {
       for (let epIdx = 0; epIdx < details.episodes.length; epIdx++) {
         if (stopRequested) break;
         const ep = details.episodes[epIdx];
+        if (!details.isMovie && epSelectionSpec && !matchesEpisodeSelection(ep, epSelectionSpec)) {
+          continue;
+        }
         const sStr = String(ep.seasonNumber).padStart(2, '0');
         const eStr = String(ep.episodeNumber).padStart(2, '0');
 
@@ -1284,6 +1448,8 @@ module.exports = {
     resolveEpisodeTamilStream,
     parseMasterM3u8ForTamil,
     isGenericSeoText,
-    buildFullAnimeRecord
+    buildFullAnimeRecord,
+    parseEpisodeSelectionSpec,
+    matchesEpisodeSelection
   }
 };

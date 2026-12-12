@@ -17,7 +17,7 @@ import {
 import WatchDetailsCard, { WatchTitleHeader } from '../components/WatchDetailsCard';
 
 /**
- * Large 70%-width thumbnail episode card built specifically for Tamil Anime series.
+ * Full-width 100% thumbnail episode card built specifically for Tamil Anime series.
  * Probes live R2 size & duration and surfaces per-episode watch progress.
  */
 function AnimeEpisodeCard({ ep, anime, progress, isResumeTarget, onPlay }) {
@@ -53,7 +53,7 @@ function AnimeEpisodeCard({ ep, anime, progress, isResumeTarget, onPlay }) {
 
   return (
     <div className={`anime-episode-card${isResumeTarget ? ' resume-active' : ''}${isWatched ? ' is-watched' : ''}${!hasClickUrl ? ' is-coming-soon' : ''}`}>
-      {/* Big 70%-width episode image wrapper */}
+      {/* Full 100%-width episode image wrapper */}
       <div
         className={`anime-episode-thumb${hasClickUrl ? ' playable' : ' coming-soon'}`}
         onClick={() => hasClickUrl && onPlay(ep)}
@@ -186,26 +186,42 @@ export default function WatchAnimeView({ animeId }) {
 
   const seasons = useMemo(() => {
     const sSet = new Set(episodes.map(e => Number(e.seasonNumber) || 1));
-    sSet.add(1);
+    if (sSet.size === 0 && episodes.length > 0) sSet.add(1);
     return Array.from(sSet).sort((a, b) => a - b);
   }, [episodes]);
 
-  const [selectedSeason, setSelectedSeason] = useState(1);
+  const [selectedSeason, setSelectedSeason] = useState(() => seasons[0] || 1);
   const [epSearch, setEpSearch] = useState('');
   const [epSortAsc, setEpSortAsc] = useState(true);
+
+  useEffect(() => {
+    setSelectedSeason(seasons[0] || 1);
+    setEpSearch('');
+  }, [animeId]);
+
+  useEffect(() => {
+    if (selectedSeason !== 'all' && seasons.length > 0 && !seasons.includes(selectedSeason)) {
+      setSelectedSeason(seasons[0]);
+    }
+  }, [seasons, selectedSeason]);
 
   const watchSummary = useMemo(() => getAnimeWatchSummary(anime, episodes), [anime, episodes]);
 
   const seasonEpisodes = useMemo(() => {
     const term = epSearch.trim().toLowerCase();
     const list = episodes.filter(e => {
-      if ((Number(e.seasonNumber) || 1) !== selectedSeason) return false;
+      const sNum = Number(e.seasonNumber) || 1;
+      if (selectedSeason !== 'all' && sNum !== selectedSeason) return false;
       if (!term) return true;
       const numStr = String(e.episodeNumber || '');
       const titleStr = String(e.title || '').toLowerCase();
       return numStr.includes(term) || titleStr.includes(term);
     });
     return [...list].sort((a, b) => {
+      if (selectedSeason === 'all') {
+        const sDiff = (Number(a.seasonNumber) || 1) - (Number(b.seasonNumber) || 1);
+        if (sDiff !== 0) return epSortAsc ? sDiff : -sDiff;
+      }
       const diff = (Number(a.episodeNumber) || 0) - (Number(b.episodeNumber) || 0);
       return epSortAsc ? diff : -diff;
     });
@@ -476,49 +492,66 @@ export default function WatchAnimeView({ animeId }) {
                 <i className="fa-solid fa-dragon"></i> Anime Episodes ({episodes.length})
               </h3>
 
-              <div className="anime-ep-controls-row">
-                {seasons.length > 1 && (
-                  <div className="season-tabs-bar">
-                    {seasons.map(s => {
-                      const sCount = episodes.filter(e => (Number(e.seasonNumber) || 1) === s).length;
-                      return (
-                        <button
-                          key={s}
-                          type="button"
-                          className={`season-tab-btn${selectedSeason === s ? ' active' : ''}`}
-                          onClick={() => setSelectedSeason(s)}
-                        >
-                          Season {s} <span className="season-tab-count">({sCount})</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="anime-ep-tools">
-                  <input
-                    type="text"
-                    className="anime-ep-search-input"
-                    placeholder="Jump to Ep #..."
-                    value={epSearch}
-                    onChange={(e) => setEpSearch(e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="anime-ep-sort-btn"
-                    onClick={() => setEpSortAsc(prev => !prev)}
-                    title="Toggle episode order"
-                  >
-                    <i className={`fa-solid ${epSortAsc ? 'fa-arrow-down-1-9' : 'fa-arrow-down-9-1'}`}></i>
-                  </button>
-                </div>
+              <div className="anime-ep-tools">
+                <input
+                  type="text"
+                  className="anime-ep-search-input"
+                  placeholder="Jump to Ep #..."
+                  value={epSearch}
+                  onChange={(e) => setEpSearch(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="anime-ep-sort-btn"
+                  onClick={() => setEpSortAsc(prev => !prev)}
+                  title="Toggle episode order"
+                >
+                  <i className={`fa-solid ${epSortAsc ? 'fa-arrow-down-1-9' : 'fa-arrow-down-9-1'}`}></i>
+                </button>
               </div>
             </div>
+
+            {seasons.length > 0 && (
+              <div className="anime-seasons-bar" role="tablist" aria-label="Anime Seasons">
+                {seasons.map(s => {
+                  const sCount = episodes.filter(e => (Number(e.seasonNumber) || 1) === s).length;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      role="tab"
+                      aria-selected={selectedSeason === s}
+                      className={`season-tab-btn anime-season-btn${selectedSeason === s ? ' active' : ''}`}
+                      onClick={() => setSelectedSeason(s)}
+                    >
+                      <span>Season {s}</span>
+                      <span className="season-tab-count">({sCount})</span>
+                    </button>
+                  );
+                })}
+                {seasons.length > 1 && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedSeason === 'all'}
+                    className={`season-tab-btn anime-season-btn${selectedSeason === 'all' ? ' active' : ''}`}
+                    onClick={() => setSelectedSeason('all')}
+                  >
+                    <span>All Seasons</span>
+                    <span className="season-tab-count">({episodes.length})</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {seasonEpisodes.length === 0 ? (
               <div className="series-episodes-empty">
                 <i className="fa-solid fa-tv"></i>
-                <p>No episodes matched for Season {selectedSeason}.</p>
+                <p>
+                  {selectedSeason === 'all'
+                    ? 'No matching episodes found.'
+                    : `No episodes matched for Season ${selectedSeason}.`}
+                </p>
               </div>
             ) : (
               <div className="anime-episodes-list">
