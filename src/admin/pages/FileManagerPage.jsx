@@ -353,8 +353,10 @@ export default function FileManagerPage({ navigateTo }) {
   };
 
   const handleActionMenu = (e, target) => {
-    e.preventDefault();
-    const rect = e.currentTarget.getBoundingClientRect();
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const rect = e?.currentTarget?.getBoundingClientRect
+      ? e.currentTarget.getBoundingClientRect()
+      : { left: window.innerWidth / 2 - 90, bottom: window.innerHeight / 2 - 80 };
     setContextMenu({
       isOpen: true,
       position: { x: rect.left, y: rect.bottom + 4 },
@@ -439,13 +441,17 @@ export default function FileManagerPage({ navigateTo }) {
   };
 
   // 3. Rename
-  const handleApplyRename = async (oldKeyOrPrefix, newKeyOrPrefix, type) => {
+  const handleApplyRename = async (oldKeyOrPrefix, newKeyOrPrefix, type, options = {}) => {
     if (type === 'folder') {
       await fileManagerApi.renameFolder(oldKeyOrPrefix, newKeyOrPrefix);
       showToast('Folder renamed successfully', 'success');
     } else {
-      await fileManagerApi.renameObject(oldKeyOrPrefix, newKeyOrPrefix);
+      await fileManagerApi.renameObject(oldKeyOrPrefix, newKeyOrPrefix, options);
       showToast('File renamed successfully', 'success');
+    }
+    setSelectedKeys(new Set());
+    if (detailsItem && detailsItem.key === oldKeyOrPrefix) {
+      setDetailsItem(null);
     }
     invalidateCache();
     loadObjects(currentPrefix, true, true);

@@ -1933,12 +1933,13 @@ textarea.admin-input {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  opacity: 0;
+  opacity: 0.72;
   transition: opacity 0.15s;
   margin-top: 2px;
 }
 
-.fm-card:hover .fm-card-quick-actions {
+.fm-card:hover .fm-card-quick-actions,
+.fm-card:focus-within .fm-card-quick-actions {
   opacity: 1;
 }
 
@@ -2013,12 +2014,20 @@ textarea.admin-input {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  opacity: 0;
+  opacity: 0.75;
   transition: opacity 0.15s;
 }
 
-.fm-table-row:hover .fm-table-actions-wrap {
+.fm-table-row:hover .fm-table-actions-wrap,
+.fm-table-row:focus-within .fm-table-actions-wrap {
   opacity: 1;
+}
+
+@media (hover: none), (max-width: 768px) {
+  .fm-card-quick-actions,
+  .fm-table-actions-wrap {
+    opacity: 1;
+  }
 }
 
 /* ============================================================

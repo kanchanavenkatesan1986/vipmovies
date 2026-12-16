@@ -272,72 +272,86 @@ export default function AnimeListView({ initialFilter = 'all' }) {
           </div>
 
           <div className="anime-filter-selects">
-            <select
-              className="anime-sort-select"
-              value={availabilityFilter}
-              onChange={(e) => setAvailabilityFilter(e.target.value)}
-              aria-label="Filter Availability"
-            >
-              <option value="all">All Status</option>
-              <option value="ready">Watch Now</option>
-              <option value="soon">Coming Soon</option>
-            </select>
+            <div className="anime-select-wrap tone-emerald">
+              <i className="fa-solid fa-signal anime-select-icon"></i>
+              <select
+                className="anime-sort-select"
+                value={availabilityFilter}
+                onChange={(e) => setAvailabilityFilter(e.target.value)}
+                aria-label="Filter Availability"
+              >
+                <option value="all">All Status</option>
+                <option value="ready">Watch Now</option>
+                <option value="soon">Coming Soon</option>
+              </select>
+            </div>
 
-            <select
-              className="anime-sort-select"
-              value={selectedGenre}
-              onChange={(e) => setSelectedGenre(e.target.value)}
-              aria-label="Filter Genre"
-            >
-              {genresList.map(genre => (
-                <option key={genre} value={genre}>
-                  {genre === 'All' ? 'All Genres' : genre}
-                </option>
-              ))}
-            </select>
+            <div className="anime-select-wrap tone-purple">
+              <i className="fa-solid fa-tags anime-select-icon"></i>
+              <select
+                className="anime-sort-select"
+                value={selectedGenre}
+                onChange={(e) => setSelectedGenre(e.target.value)}
+                aria-label="Filter Genre"
+              >
+                {genresList.map(genre => (
+                  <option key={genre} value={genre}>
+                    {genre === 'All' ? 'All Genres' : genre}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              className="anime-sort-select"
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              aria-label="Filter Year"
-            >
-              {yearsList.map(yr => (
-                <option key={yr} value={yr}>
-                  {yr === 'All' ? 'All Years' : yr}
-                </option>
-              ))}
-            </select>
+            <div className="anime-select-wrap tone-sky">
+              <i className="fa-regular fa-calendar anime-select-icon"></i>
+              <select
+                className="anime-sort-select"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                aria-label="Filter Year"
+              >
+                {yearsList.map(yr => (
+                  <option key={yr} value={yr}>
+                    {yr === 'All' ? 'All Years' : yr}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              className="anime-sort-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort Tamil Anime"
-            >
-              <option value="latest">Latest Added</option>
-              <option value="ready">Ready First</option>
-              <option value="episodes">Most Episodes</option>
-              <option value="az">Title A - Z</option>
-            </select>
+            <div className="anime-select-wrap tone-amber">
+              <i className="fa-solid fa-arrow-up-wide-short anime-select-icon"></i>
+              <select
+                className="anime-sort-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort Tamil Anime"
+              >
+                <option value="latest">Latest Added</option>
+                <option value="ready">Ready First</option>
+                <option value="episodes">Most Episodes</option>
+                <option value="az">Title A - Z</option>
+              </select>
+            </div>
           </div>
         </div>
 
         <div className="anime-format-row">
           <div className="anime-format-pills">
             {[
-              { key: 'all', label: 'All', icon: 'fa-border-all' },
-              { key: 'series', label: 'Series', icon: 'fa-tv' },
-              { key: 'movie', label: 'Movies', icon: 'fa-clapperboard' },
-              { key: 'continue', label: 'My Watched', icon: 'fa-clock-rotate-left' }
+              { key: 'all', label: 'All Anime', icon: 'fa-layer-group', tone: 'tone-emerald' },
+              { key: 'series', label: 'Series', icon: 'fa-tv', tone: 'tone-sky' },
+              { key: 'movie', label: 'Movies', icon: 'fa-film', tone: 'tone-purple' },
+              { key: 'continue', label: 'My Watched', icon: 'fa-clock-rotate-left', tone: 'tone-amber' }
             ].map(tab => (
               <button
                 key={tab.key}
                 type="button"
-                className={`anime-pill-btn${formatFilter === tab.key ? ' active' : ''}`}
+                className={`anime-pill-btn ${tab.tone}${formatFilter === tab.key ? ' active' : ''}`}
                 onClick={() => setFormatFilter(tab.key)}
               >
-                <i className={`fa-solid ${tab.icon}`}></i>
+                <span className="anime-pill-symbol">
+                  <i className={`fa-solid ${tab.icon}`}></i>
+                </span>
                 <span>{tab.label}</span>
               </button>
             ))}

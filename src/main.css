@@ -393,9 +393,10 @@ body {
 #slider {
     margin: 0 auto 32px auto;
     width: 100%;
-    aspect-ratio: 21 / 9;
-    min-height: 220px;
-    max-height: 440px;
+    aspect-ratio: 1024 / 389;
+    height: auto;
+    min-height: 0;
+    max-height: none;
     overflow: hidden;
     position: relative;
     border-radius: var(--border-radius);
@@ -438,22 +439,22 @@ body {
     position: relative;
 }
 
-/* Background image with Ken Burns subtle cinematic zoom */
+/* Full-frame banner image with zero zoom or edge crop */
 .imggg {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
     display: block;
-    transform: scale(1.0);
-    transition: transform 6s cubic-bezier(0.1, 0.9, 0.2, 1);
+    transform: none;
 }
 
 .slides.active .imggg {
-    transform: scale(1.04);
+    transform: none;
 }
 
 #slider:hover .slides.active .imggg {
-    transform: scale(1.07);
+    transform: none;
 }
 
 /* ================= SLIDER BOTTOM BLACK SHADOW OVERLAY ================= */
@@ -706,28 +707,29 @@ body {
     box-shadow: 0 0 10px rgba(245, 197, 24, 0.7);
 }
 
-/* Responsive Rules for Tablet and Mobile (Compact elements, clear full image visibility) */
+/* Responsive Rules for Tablet and Mobile (Match 1024x389 banner, full image visible) */
 @media (max-width: 768px) {
     #slider {
-        aspect-ratio: 16 / 9;
-        min-height: 180px;
-        max-height: 280px;
+        aspect-ratio: 1024 / 389;
+        height: auto;
+        min-height: 0;
+        max-height: none;
         margin-bottom: 20px;
         border-radius: 12px;
     }
     .slider-shadow-overlay {
-        /* Reduced bottom shadow on tablet/mobile */
+        /* Compact bottom shadow so full banner stays clear */
         background: linear-gradient(
             to top,
-            rgba(0, 0, 0, 0.92) 0%,
-            rgba(0, 0, 0, 0.55) 20%,
-            rgba(0, 0, 0, 0.12) 36%,
+            rgba(0, 0, 0, 0.88) 0%,
+            rgba(0, 0, 0, 0.45) 22%,
+            rgba(0, 0, 0, 0.08) 38%,
             transparent 52%
         );
     }
     .slider-content {
-        padding: 12px 16px 14px 16px;
-        gap: 5px;
+        padding: 10px 14px 12px 14px;
+        gap: 4px;
         max-width: 100%;
     }
     .slider-title-row {
@@ -735,7 +737,7 @@ body {
     }
     .slider-year-badge {
         font-size: 9.5px;
-        padding: 2.5px 7px;
+        padding: 2px 7px;
         gap: 3px;
         border-radius: 12px;
     }
@@ -743,26 +745,26 @@ body {
         font-size: 7.5px;
     }
     .slider-title {
-        font-size: 17px;
+        font-size: 16px;
         font-weight: 700;
         margin: 0;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 1;
     }
     .slider-actions {
         margin-top: 2px;
         gap: 8px;
     }
     .slider-btn-play {
-        font-size: 11.5px;
+        font-size: 11px;
         font-weight: 700;
-        padding: 6px 15px;
+        padding: 5px 14px;
         border-radius: 6px;
     }
     .slider-arrow {
-        width: 36px;
-        height: 36px;
-        font-size: 13px;
-        opacity: 0.75;
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+        opacity: 0.72;
     }
     .slider-arrow-left {
         left: 6px;
@@ -787,45 +789,46 @@ body {
 
 @media (max-width: 480px) {
     #slider {
-        aspect-ratio: 16 / 9;
-        min-height: 160px;
-        max-height: 240px;
+        aspect-ratio: 1024 / 389;
+        height: auto;
+        min-height: 0;
+        max-height: none;
     }
     .slider-shadow-overlay {
         background: linear-gradient(
             to top,
-            rgba(0, 0, 0, 0.94) 0%,
-            rgba(0, 0, 0, 0.58) 22%,
-            rgba(0, 0, 0, 0.12) 40%,
-            transparent 56%
+            rgba(0, 0, 0, 0.88) 0%,
+            rgba(0, 0, 0, 0.44) 24%,
+            rgba(0, 0, 0, 0.08) 40%,
+            transparent 55%
         );
     }
     .slider-content {
-        padding: 10px 14px 12px 14px;
-        gap: 4px;
+        padding: 8px 12px 10px 12px;
+        gap: 3px;
     }
     .slider-title-row {
         gap: 4px 8px;
     }
     .slider-year-badge {
-        font-size: 9px;
-        padding: 2px 7px;
+        font-size: 8.5px;
+        padding: 2px 6px;
     }
     .slider-year-badge i {
-        font-size: 8px;
+        font-size: 7.5px;
     }
     .slider-title {
-        font-size: 14.5px;
+        font-size: 13.5px;
         max-width: 78%;
     }
     .slider-btn-play {
-        padding: 5px 13px;
-        font-size: 11px;
+        padding: 4px 11px;
+        font-size: 10.5px;
     }
     .slider-arrow {
-        width: 30px;
-        height: 30px;
-        font-size: 11px;
+        width: 26px;
+        height: 26px;
+        font-size: 10px;
     }
     .slider-arrow-left {
         left: 4px;
@@ -1911,8 +1914,10 @@ body {
     }
     
     #slider {
-        aspect-ratio: 16 / 9;
-        min-height: 150px;
+        aspect-ratio: 1024 / 389;
+        height: auto;
+        min-height: 0;
+        max-height: none;
     }
 }
 
@@ -7454,16 +7459,50 @@ a:focus-visible, button:focus-visible {
     font-size: 13px;
 }
 
-.anime-sort-select {
-    background: rgba(14, 16, 26, 0.92);
+.anime-select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(14, 16, 26, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 11px;
-    padding: 9px 12px;
+    padding: 0 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.anime-select-wrap .anime-select-icon {
+    font-size: 12px;
+    flex-shrink: 0;
+}
+
+.anime-select-wrap.tone-emerald { border-color: rgba(16, 185, 129, 0.32); }
+.anime-select-wrap.tone-emerald .anime-select-icon { color: #34d399; }
+.anime-select-wrap.tone-purple { border-color: rgba(168, 85, 247, 0.32); }
+.anime-select-wrap.tone-purple .anime-select-icon { color: #c084fc; }
+.anime-select-wrap.tone-sky { border-color: rgba(56, 189, 248, 0.32); }
+.anime-select-wrap.tone-sky .anime-select-icon { color: #38bdf8; }
+.anime-select-wrap.tone-amber { border-color: rgba(245, 158, 11, 0.32); }
+.anime-select-wrap.tone-amber .anime-select-icon { color: #fbbf24; }
+
+.anime-select-wrap:focus-within {
+    border-color: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.anime-sort-select {
+    background: transparent;
+    border: none;
+    padding: 9px 2px;
     color: #f8fafc;
     font-size: 12.5px;
     font-weight: 600;
     outline: none;
     cursor: pointer;
+}
+
+.anime-sort-select option {
+    background: #0d1220;
+    color: #f8fafc;
 }
 
 .anime-format-pills {
@@ -7477,25 +7516,74 @@ a:focus-visible, button:focus-visible {
 .anime-pill-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 13px;
+    gap: 7px;
+    padding: 6px 13px 6px 7px;
     border-radius: 9999px;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #e2e8f0;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
     transition: all 0.2s ease;
 }
 
-.anime-pill-btn.active,
-.anime-pill-btn:hover {
-    background: rgba(16, 185, 129, 0.18);
-    border-color: rgba(16, 185, 129, 0.5);
-    color: #ffffff;
+.anime-pill-symbol {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.09);
+    transition: all 0.2s ease;
 }
+
+.anime-pill-btn.tone-emerald { border-color: rgba(16, 185, 129, 0.28); }
+.anime-pill-btn.tone-emerald .anime-pill-symbol { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+.anime-pill-btn.tone-emerald.active,
+.anime-pill-btn.tone-emerald:hover {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.22));
+    border-color: #10b981;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.22);
+}
+.anime-pill-btn.tone-emerald.active .anime-pill-symbol { background: #10b981; color: #042f2e; }
+
+.anime-pill-btn.tone-sky { border-color: rgba(56, 189, 248, 0.28); }
+.anime-pill-btn.tone-sky .anime-pill-symbol { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.anime-pill-btn.tone-sky.active,
+.anime-pill-btn.tone-sky:hover {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(37, 99, 235, 0.22));
+    border-color: #38bdf8;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.22);
+}
+.anime-pill-btn.tone-sky.active .anime-pill-symbol { background: #38bdf8; color: #082f49; }
+
+.anime-pill-btn.tone-purple { border-color: rgba(168, 85, 247, 0.28); }
+.anime-pill-btn.tone-purple .anime-pill-symbol { background: rgba(168, 85, 247, 0.18); color: #c084fc; }
+.anime-pill-btn.tone-purple.active,
+.anime-pill-btn.tone-purple:hover {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(126, 34, 206, 0.22));
+    border-color: #a855f7;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(168, 85, 247, 0.22);
+}
+.anime-pill-btn.tone-purple.active .anime-pill-symbol { background: #a855f7; color: #ffffff; }
+
+.anime-pill-btn.tone-amber { border-color: rgba(245, 158, 11, 0.28); }
+.anime-pill-btn.tone-amber .anime-pill-symbol { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+.anime-pill-btn.tone-amber.active,
+.anime-pill-btn.tone-amber:hover {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.22));
+    border-color: #f59e0b;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22);
+}
+.anime-pill-btn.tone-amber.active .anime-pill-symbol { background: #f59e0b; color: #1c1917; }
 
 .anime-genre-chip {
     cursor: pointer;
@@ -8099,8 +8187,12 @@ a:focus-visible, button:focus-visible {
     .anime-filter-selects {
         width: 100%;
     }
-    .anime-filter-selects .anime-sort-select {
+    .anime-filter-selects .anime-select-wrap {
         flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+    }
+    .anime-filter-selects .anime-sort-select {
+        width: 100%;
         min-width: 0;
     }
     .anime-episode-card {

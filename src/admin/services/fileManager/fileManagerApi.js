@@ -182,15 +182,142 @@ class FileManagerApiClient {
     }, 60);
   }
 
+  async _resolveObjectSize(key, hintSize = null) {
+    if (typeof hintSize === 'number' && hintSize >= 0) return hintSize;
+    const cached = this.detailsCache.get(key);
+    if (cached && typeof cached.data?.size === 'number') {
+      return cached.data.size;
+    }
+    try {
+      const details = await this.getObjectDetails(key);
+      if (details && typeof details.size === 'number') {
+        return details.size;
+      }
+    } catch {}
+    return 0;
+  }
+
   /**
-   * POST /copy-object
+   * Server-side chunked R2-to-R2 multipart copy (zero browser bandwidth, avoids Worker 60s/5GB limits)
    */
-  async copyObject(sourceKey, destKey, conflictPolicy = 'skip') {
-    return this.request('/copy-object', {
+  async multipartCopyObject(sourceKey, destKey, conflictPolicy = 'reject') {
+    const init = await this.request('/create-copy-multipart', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourceKey, destKey, conflictPolicy })
     }, 60);
+
+    if (init.identical || init.skipped) {
+      return { success: true, ...init };
+    }
+
+    const totalSize = Number(init.size) || 0;
+    const finalDestKey = init.destKey || destKey;
+    const uploadId = init.uploadId;
+
+    if (totalSize === 0) {
+      await this.request('/abort-upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: finalDestKey, uploadId })
+      }, 30).catch(() => {});
+      return this.request('/copy-object', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sourceKey, destKey: finalDestKey, conflictPolicy })
+      }, 60);
+    }
+
+    // 64 MB per part (>= 5MB R2 minimum, fast per-part edge copy)
+    const PART_SIZE = 64 * 1024 * 1024;
+    const chunks = [];
+    for (let offset = 0, partNumber = 1; offset < totalSize; offset += PART_SIZE, partNumber++) {
+      chunks.push({
+        partNumber,
+        offset,
+        length: Math.min(PART_SIZE, totalSize - offset)
+      });
+    }
+
+    const completedParts = new Array(chunks.length);
+    const CONCURRENCY = 3;
+    let cursorIdx = 0;
+
+    try {
+      const workerFn = async () => {
+        while (cursorIdx < chunks.length) {
+          const idx = cursorIdx++;
+          const chunk = chunks[idx];
+          let lastErr = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              const partRes = await this.request('/copy-part-from-object', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  sourceKey,
+                  destKey: finalDestKey,
+                  uploadId,
+                  partNumber: chunk.partNumber,
+                  offset: chunk.offset,
+                  length: chunk.length
+                })
+              }, 120);
+              completedParts[idx] = { partNumber: partRes.partNumber, etag: partRes.etag };
+              lastErr = null;
+              break;
+            } catch (err) {
+              lastErr = err;
+            }
+          }
+          if (lastErr) throw lastErr;
+        }
+      };
+
+      await Promise.all(
+        Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, () => workerFn())
+      );
+
+      const done = await this.request('/complete-upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          key: finalDestKey,
+          uploadId,
+          parts: completedParts
+        })
+      }, 90);
+
+      return {
+        success: true,
+        sourceKey,
+        destKey: done.key || finalDestKey,
+        size: done.size || totalSize,
+        message: 'Object copied successfully (multipart)'
+      };
+    } catch (err) {
+      await this.request('/abort-upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: finalDestKey, uploadId })
+      }, 30).catch(() => {});
+      throw err;
+    }
+  }
+
+  /**
+   * POST /copy-object (uses server-side multipart range copy for files > 200 MB)
+   */
+  async copyObject(sourceKey, destKey, conflictPolicy = 'skip', options = {}) {
+    const size = await this._resolveObjectSize(sourceKey, options.size ?? null);
+    if (size > 200 * 1024 * 1024) {
+      return this.multipartCopyObject(sourceKey, destKey, conflictPolicy);
+    }
+    return this.request('/copy-object', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sourceKey, destKey, conflictPolicy })
+    }, 300);
   }
 
   /**
@@ -201,33 +328,59 @@ class FileManagerApiClient {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items, conflictPolicy })
-    }, 120);
+    }, 600);
   }
 
   /**
-   * POST /rename-object
+   * POST /rename-object (uses server-side multipart range copy + delete for files > 200 MB)
    */
-  async renameObject(oldKey, newKey) {
+  async renameObject(oldKey, newKey, options = {}) {
     this.clearDetailsCache(oldKey);
     this.clearDetailsCache(newKey);
+    if (oldKey === newKey) {
+      return { success: true, oldKey, newKey, message: 'Keys are identical' };
+    }
+
+    const conflictPolicy = options.overwrite ? 'replace' : 'reject';
+    const size = await this._resolveObjectSize(oldKey, options.size ?? null);
+
+    if (size > 200 * 1024 * 1024) {
+      await this.multipartCopyObject(oldKey, newKey, conflictPolicy);
+      await this.deleteObject(oldKey);
+      return { success: true, oldKey, newKey, message: 'Object renamed successfully' };
+    }
+
     return this.request('/rename-object', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ oldKey, newKey })
-    }, 60);
+      body: JSON.stringify({ oldKey, newKey, overwrite: Boolean(options.overwrite) })
+    }, 300);
   }
 
   /**
-   * POST /move-object
+   * POST /move-object (uses server-side multipart range copy + delete for files > 200 MB)
    */
-  async moveObject(sourceKey, destKey, conflictPolicy = 'skip') {
+  async moveObject(sourceKey, destKey, conflictPolicy = 'skip', options = {}) {
     this.clearDetailsCache(sourceKey);
     this.clearDetailsCache(destKey);
+    if (sourceKey === destKey) {
+      return { success: true, sourceKey, destKey, message: 'Source and destination are identical' };
+    }
+
+    const size = await this._resolveObjectSize(sourceKey, options.size ?? null);
+    if (size > 200 * 1024 * 1024) {
+      const copyRes = await this.multipartCopyObject(sourceKey, destKey, conflictPolicy);
+      if (!copyRes.skipped) {
+        await this.deleteObject(sourceKey);
+      }
+      return { success: true, ...copyRes, sourceKey, destKey: copyRes.destKey || destKey };
+    }
+
     return this.request('/move-object', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourceKey, destKey, conflictPolicy })
-    }, 60);
+    }, 300);
   }
 
   /**
@@ -249,18 +402,60 @@ class FileManagerApiClient {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prefix })
-    }, 120);
+    }, 180);
   }
 
   /**
-   * POST /rename-folder
+   * POST /rename-folder (chunks per-file when folder contains large videos or many objects)
    */
   async renameFolder(oldPrefix, newPrefix) {
-    return this.request('/rename-folder', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ oldPrefix, newPrefix })
-    }, 120);
+    const cleanOld = oldPrefix.replace(/\/+$/, '') + '/';
+    const cleanNew = newPrefix.replace(/\/+$/, '') + '/';
+    if (cleanOld === cleanNew) {
+      return { success: true, oldPrefix: cleanOld, newPrefix: cleanNew, movedCount: 0 };
+    }
+
+    const allObjects = [];
+    let cursor = undefined;
+    let hasMore = true;
+    while (hasMore) {
+      const listed = await this.listObjects({ prefix: cleanOld, delimiter: '', cursor, limit: 500 });
+      if (Array.isArray(listed.objects)) {
+        allObjects.push(...listed.objects);
+      }
+      hasMore = Boolean(listed.hasMore && listed.cursor);
+      cursor = listed.cursor;
+    }
+
+    const totalSize = allObjects.reduce((sum, o) => sum + (Number(o.size) || 0), 0);
+    if (allObjects.length <= 5 && totalSize <= 150 * 1024 * 1024) {
+      return this.request('/rename-folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPrefix: cleanOld, newPrefix: cleanNew })
+      }, 300);
+    }
+
+    if (allObjects.length === 0) {
+      await this.createFolder(cleanNew);
+      return { success: true, oldPrefix: cleanOld, newPrefix: cleanNew, movedCount: 0 };
+    }
+
+    let movedCount = 0;
+    for (const obj of allObjects) {
+      const rel = obj.key.substring(cleanOld.length);
+      const targetKey = `${cleanNew}${rel}`;
+      await this.renameObject(obj.key, targetKey, { size: obj.size, overwrite: true });
+      movedCount++;
+    }
+
+    return {
+      success: true,
+      oldPrefix: cleanOld,
+      newPrefix: cleanNew,
+      movedCount,
+      message: `Folder renamed and ${movedCount} objects moved`
+    };
   }
 
   /**

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { sanitizeFilename, sanitizeMovieFolder } from '../../services/fileManager/fileManagerUtils';
+import { formatBytes, sanitizeFilename, sanitizeMovieFolder } from '../../services/fileManager/fileManagerUtils';
 
 export default function RenameModal({
   isOpen,
@@ -26,11 +26,24 @@ export default function RenameModal({
 
   if (!isOpen || !target) return null;
 
+  const isFolder = target.type === 'folder';
+  const originalName = isFolder ? (target.item.name || '') : (target.item.filename || '');
+  const origExtMatch = !isFolder ? originalName.match(/\.[0-9a-z]{1,6}$/i) : null;
+  const origExt = origExtMatch ? origExtMatch[0] : '';
+
+  const buildResolvedFileName = (raw) => {
+    let clean = sanitizeFilename(raw);
+    if (!clean) return '';
+    // Preserve original extension if user edited filename without typing an extension
+    if (origExt && !/\.[0-9a-z]{1,6}$/i.test(clean)) {
+      clean = `${clean}${origExt}`;
+    }
+    return clean;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-
-    const isFolder = target.type === 'folder';
 
     if (isFolder) {
       const clean = sanitizeMovieFolder(newName);
@@ -40,6 +53,11 @@ export default function RenameModal({
       }
       const parentPrefix = target.item.parentPrefix || '';
       const newPrefix = `${parentPrefix}${clean}/`;
+
+      if (newPrefix === target.item.prefix) {
+        setError('New folder name is identical to the current folder.');
+        return;
+      }
 
       setLoading(true);
       try {
@@ -51,9 +69,9 @@ export default function RenameModal({
         setLoading(false);
       }
     } else {
-      const clean = sanitizeFilename(newName);
-      if (!clean) {
-        setError('Invalid filename. Please preserve the valid video/media extension.');
+      const clean = buildResolvedFileName(newName);
+      if (!clean || clean === '.' || clean === '..') {
+        setError('Invalid filename. Please enter a valid filename.');
         return;
       }
 
@@ -62,9 +80,14 @@ export default function RenameModal({
       const parentDir = parts.length > 0 ? parts.join('/') + '/' : '';
       const newKey = `${parentDir}${clean}`;
 
+      if (newKey === target.item.key) {
+        setError('New filename is identical to the current filename.');
+        return;
+      }
+
       setLoading(true);
       try {
-        await onRename(target.item.key, newKey, 'file');
+        await onRename(target.item.key, newKey, 'file', { size: target.item.size });
         onClose();
       } catch (err) {
         setError(err.message || 'Rename failed');
@@ -73,6 +96,11 @@ export default function RenameModal({
       }
     }
   };
+
+  const isLargeFile = !isFolder && (Number(target.item.size) || 0) > 200 * 1024 * 1024;
+  const previewResultName = isFolder
+    ? (sanitizeMovieFolder(newName) || '')
+    : (buildResolvedFileName(newName) || '');
 
   return (
     <div className="admin-modal-overlay" onClick={onClose}>
@@ -103,10 +131,23 @@ export default function RenameModal({
                 className="admin-input"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
+                disabled={loading}
                 autoFocus
                 required
               />
+              {previewResultName && previewResultName !== originalName && (
+                <div style={{ fontSize: '11.5px', color: '#93c5fd', marginTop: '6px', wordBreak: 'break-all' }}>
+                  Result: <code>{previewResultName}</code>
+                </div>
+              )}
             </div>
+
+            {isLargeFile && (
+              <div style={{ fontSize: '12px', color: '#cbd5e1', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '8px 12px', borderRadius: '8px' }}>
+                <i className="fa-solid fa-circle-info" style={{ color: '#60a5fa', marginRight: '6px' }}></i>
+                Large file ({formatBytes(target.item.size)}). R2 copies chunks inside Cloudflare and updates the key automatically.
+              </div>
+            )}
 
             {error && (
               <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid var(--admin-danger)', color: '#fca5a5', padding: '8px 12px', borderRadius: '8px', fontSize: '13px' }}>

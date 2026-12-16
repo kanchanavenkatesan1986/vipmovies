@@ -644,9 +644,9 @@ function sanitizeFilename(filename) {
  */
 function validateObjectKey(key) {
   if (!key || typeof key !== "string") return false;
-  if (key.includes("..") || key.startsWith("/") || key.includes("\\")) return false;
+  if (key.startsWith("/") || key.includes("\\") || key.includes("\0")) return false;
   const parts = key.split("/");
-  if (parts.length < 1 || parts.some(p => p.trim().length === 0)) return false;
+  if (parts.length < 1 || parts.some(p => p.trim().length === 0 || p.trim() === "." || p.trim() === "..")) return false;
   return true;
 }
 
@@ -656,7 +656,9 @@ function validateObjectKey(key) {
 function validatePrefix(prefix) {
   if (prefix === "" || prefix === null || prefix === undefined) return true;
   if (typeof prefix !== "string") return false;
-  if (prefix.includes("..") || prefix.startsWith("/") || prefix.includes("\\")) return false;
+  if (prefix.startsWith("/") || prefix.includes("\\") || prefix.includes("\0")) return false;
+  const parts = prefix.split("/").filter(Boolean);
+  if (parts.some(p => p.trim() === "." || p.trim() === "..")) return false;
   return true;
 }
 
@@ -1051,7 +1053,7 @@ async function handleRenameObject(request, env) {
     return jsonResponse({ success: false, error: "Malformed JSON", code: "INVALID_JSON" }, 400, {}, request);
   }
 
-  const { oldKey, newKey } = body || {};
+  const { oldKey, newKey, overwrite = false } = body || {};
   if (!oldKey || !validateObjectKey(oldKey)) {
     return jsonResponse({ success: false, error: "Invalid oldKey", code: "INVALID_OLD_KEY" }, 400, {}, request);
   }
@@ -1068,13 +1070,25 @@ async function handleRenameObject(request, env) {
       return jsonResponse({ success: false, error: `Object '${oldKey}' not found`, code: "NOT_FOUND" }, 404, {}, request);
     }
 
-    // Stream to new key
-    await env.MY_BUCKET.put(newKey, sourceObj.body, {
+    if (!overwrite) {
+      const existingDest = await env.MY_BUCKET.head(newKey);
+      if (existingDest) {
+        return jsonResponse({
+          success: false,
+          error: `Target file '${newKey.split('/').pop()}' already exists`,
+          code: "DEST_ALREADY_EXISTS"
+        }, 409, {}, request);
+      }
+    }
+
+    // Stream to new key (pass empty string for 0-byte objects)
+    const putPayload = sourceObj.size === 0 ? "" : sourceObj.body;
+    await env.MY_BUCKET.put(newKey, putPayload, {
       httpMetadata: sourceObj.httpMetadata,
       customMetadata: sourceObj.customMetadata
     });
 
-    // Delete old key
+    // Delete old key after successful write
     await env.MY_BUCKET.delete(oldKey);
     invalidateWorkerMetadata(oldKey);
     invalidateWorkerMetadata(newKey);
@@ -1083,6 +1097,131 @@ async function handleRenameObject(request, env) {
   } catch (err) {
     console.error(`[RENAME_OBJECT] Error renaming ${oldKey} to ${newKey}:`, err);
     return jsonResponse({ success: false, error: err.message, code: "RENAME_FAILED" }, 500, {}, request);
+  }
+}
+
+/**
+ * POST /create-copy-multipart
+ * Initializes a server-side R2 multipart upload seeded with source object metadata
+ */
+async function handleCreateCopyMultipart(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ success: false, error: "Malformed JSON", code: "INVALID_JSON" }, 400, {}, request);
+  }
+
+  let { sourceKey, destKey, conflictPolicy = "reject" } = body || {};
+  if (!sourceKey || !validateObjectKey(sourceKey)) {
+    return jsonResponse({ success: false, error: "Invalid sourceKey", code: "INVALID_SOURCE_KEY" }, 400, {}, request);
+  }
+  if (!destKey || !validateObjectKey(destKey)) {
+    return jsonResponse({ success: false, error: "Invalid destKey", code: "INVALID_DEST_KEY" }, 400, {}, request);
+  }
+
+  try {
+    const srcHead = await env.MY_BUCKET.head(sourceKey);
+    if (!srcHead) {
+      return jsonResponse({ success: false, error: `Object '${sourceKey}' not found`, code: "NOT_FOUND" }, 404, {}, request);
+    }
+
+    if (sourceKey === destKey) {
+      return jsonResponse({ success: true, identical: true, sourceKey, destKey, size: srcHead.size }, 200, {}, request);
+    }
+
+    if (conflictPolicy !== "replace" && conflictPolicy !== "overwrite") {
+      const existingDest = await env.MY_BUCKET.head(destKey);
+      if (existingDest) {
+        if (conflictPolicy === "reject") {
+          return jsonResponse({
+            success: false,
+            error: `Target file '${destKey.split('/').pop()}' already exists`,
+            code: "DEST_ALREADY_EXISTS"
+          }, 409, {}, request);
+        } else if (conflictPolicy === "skip") {
+          return jsonResponse({ success: true, skipped: true, sourceKey, destKey, size: srcHead.size }, 200, {}, request);
+        } else if (conflictPolicy === "rename") {
+          const parts = destKey.split("/");
+          const filename = parts.pop();
+          const baseDir = parts.length > 0 ? parts.join("/") + "/" : "";
+          const dotIdx = filename.lastIndexOf(".");
+          const namePart = dotIdx !== -1 ? filename.substring(0, dotIdx) : filename;
+          const extPart = dotIdx !== -1 ? filename.substring(dotIdx) : "";
+          destKey = `${baseDir}${namePart}_copy_${Date.now()}${extPart}`;
+        }
+      }
+    }
+
+    const upload = await env.MY_BUCKET.createMultipartUpload(destKey, {
+      httpMetadata: srcHead.httpMetadata,
+      customMetadata: srcHead.customMetadata
+    });
+
+    return jsonResponse({
+      success: true,
+      uploadId: upload.uploadId,
+      sourceKey,
+      destKey,
+      size: srcHead.size
+    }, 200, {}, request);
+  } catch (err) {
+    console.error(`[CREATE_COPY_MULTIPART] Error:`, err);
+    return jsonResponse({ success: false, error: err.message, code: "CREATE_COPY_MULTIPART_FAILED" }, 500, {}, request);
+  }
+}
+
+/**
+ * POST /copy-part-from-object
+ * Copies a single byte-range directly inside Cloudflare R2 into an active multipart upload
+ */
+async function handleCopyPartFromObject(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ success: false, error: "Malformed JSON", code: "INVALID_JSON" }, 400, {}, request);
+  }
+
+  const { sourceKey, destKey, uploadId, partNumber, offset, length } = body || {};
+  if (!sourceKey || !validateObjectKey(sourceKey)) {
+    return jsonResponse({ success: false, error: "Invalid sourceKey", code: "INVALID_SOURCE_KEY" }, 400, {}, request);
+  }
+  if (!destKey || !validateObjectKey(destKey)) {
+    return jsonResponse({ success: false, error: "Invalid destKey", code: "INVALID_DEST_KEY" }, 400, {}, request);
+  }
+  if (!uploadId || typeof uploadId !== "string" || !uploadId.trim()) {
+    return jsonResponse({ success: false, error: "Missing uploadId", code: "INVALID_UPLOAD_ID" }, 400, {}, request);
+  }
+  const pNum = parseInt(partNumber, 10);
+  const byteOffset = Number(offset);
+  const byteLength = Number(length);
+  if (isNaN(pNum) || pNum < 1 || pNum > CONFIG.maxParts) {
+    return jsonResponse({ success: false, error: "Invalid partNumber", code: "INVALID_PART_NUMBER" }, 400, {}, request);
+  }
+  if (!Number.isFinite(byteOffset) || byteOffset < 0 || !Number.isFinite(byteLength) || byteLength <= 0) {
+    return jsonResponse({ success: false, error: "Invalid byte range", code: "INVALID_RANGE" }, 400, {}, request);
+  }
+
+  try {
+    const partObj = await env.MY_BUCKET.get(sourceKey, {
+      range: { offset: byteOffset, length: byteLength }
+    });
+    if (!partObj || !partObj.body) {
+      return jsonResponse({ success: false, error: "Source byte range not found", code: "RANGE_NOT_FOUND" }, 404, {}, request);
+    }
+
+    const upload = env.MY_BUCKET.resumeMultipartUpload(destKey, uploadId);
+    const uploadedPart = await upload.uploadPart(pNum, partObj.body);
+
+    return jsonResponse({
+      success: true,
+      partNumber: uploadedPart.partNumber,
+      etag: uploadedPart.etag
+    }, 200, {}, request);
+  } catch (err) {
+    console.error(`[COPY_PART_FROM_OBJECT] Part ${pNum} failed:`, err);
+    return jsonResponse({ success: false, error: err.message, code: "COPY_PART_FAILED", partNumber: pNum }, 500, {}, request);
   }
 }
 
@@ -1248,31 +1387,49 @@ async function handleRenameFolder(request, env) {
   oldPrefix = oldPrefix.replace(/\/+$/, "") + "/";
   newPrefix = newPrefix.replace(/\/+$/, "") + "/";
 
+  if (oldPrefix === newPrefix) {
+    return jsonResponse({ success: true, oldPrefix, newPrefix, movedCount: 0, message: "Folder prefixes are identical" }, 200, {}, request);
+  }
+
   try {
     let movedCount = 0;
     let isTruncated = true;
     let cursor = undefined;
 
     while (isTruncated) {
-      const listed = await env.MY_BUCKET.list({ prefix: oldPrefix, cursor, limit: 500 });
+      const listed = await env.MY_BUCKET.list({ prefix: oldPrefix, cursor, limit: 200 });
       if (listed.objects && listed.objects.length > 0) {
+        const keysToDelete = [];
         for (const obj of listed.objects) {
           const relativePath = obj.key.substring(oldPrefix.length);
           const targetKey = `${newPrefix}${relativePath}`;
 
           const srcObj = await env.MY_BUCKET.get(obj.key);
           if (srcObj) {
-            await env.MY_BUCKET.put(targetKey, srcObj.body, {
+            const payload = srcObj.size === 0 ? "" : srcObj.body;
+            await env.MY_BUCKET.put(targetKey, payload, {
               httpMetadata: srcObj.httpMetadata,
               customMetadata: srcObj.customMetadata
             });
-            await env.MY_BUCKET.delete(obj.key);
+            keysToDelete.push(obj.key);
+            invalidateWorkerMetadata(obj.key);
+            invalidateWorkerMetadata(targetKey);
             movedCount++;
           }
+        }
+        if (keysToDelete.length > 0) {
+          await env.MY_BUCKET.delete(keysToDelete);
         }
       }
       isTruncated = listed.truncated;
       cursor = listed.cursor;
+    }
+
+    if (movedCount === 0) {
+      await env.MY_BUCKET.put(`${newPrefix}.keep`, "", {
+        httpMetadata: { contentType: "text/plain" },
+        customMetadata: { isFolderMarker: "true" }
+      });
     }
 
     return jsonResponse({ success: true, oldPrefix, newPrefix, movedCount, message: `Folder renamed and ${movedCount} objects moved` }, 200, {}, request);
@@ -1700,6 +1857,7 @@ async function handleCompleteUpload(request, env) {
   try {
     const upload = env.MY_BUCKET.resumeMultipartUpload(key, uploadId);
     const completedObject = await upload.complete(sortedParts);
+    invalidateWorkerMetadata(key);
 
     return jsonResponse({
       success: true,
@@ -2548,6 +2706,8 @@ export default {
       "/delete-objects": handleDeleteObjects,
       "/copy-object": handleCopyObject,
       "/copy-objects": handleCopyObjects,
+      "/create-copy-multipart": handleCreateCopyMultipart,
+      "/copy-part-from-object": handleCopyPartFromObject,
       "/rename-object": handleRenameObject,
       "/move-object": handleMoveObject,
       "/create-folder": handleCreateFolder,

@@ -213,11 +213,11 @@ export default function SlideFormModal({
               {errors.image && <span className="error-text">{errors.image}</span>}
 
               {formData.image && (
-                <div style={{ marginTop: '8px', borderRadius: '10px', overflow: 'hidden', height: '120px', border: '1px solid var(--admin-border)', background: '#000' }}>
+                <div style={{ marginTop: '8px', borderRadius: '10px', overflow: 'hidden', width: '100%', aspectRatio: '1024 / 389', border: '1px solid var(--admin-border)', background: '#09090d' }}>
                   <img
                     src={formData.image}
                     alt="Slide Banner Preview"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                     onError={(e) => { e.target.style.display = 'none'; }}
                   />
                 </div>

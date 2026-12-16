@@ -115,7 +115,7 @@ function FileGridView({
                       type="button"
                       className="fm-quick-btn rename"
                       title="Rename Folder"
-                      onClick={() => onActionMenu({ currentTarget: { getBoundingClientRect: () => ({ left: 0, bottom: 0 }) } }, { type: 'folder', item: folder })}
+                      onClick={() => onRenameItem({ type: 'folder', item: folder })}
                     >
                       <i className="fa-solid fa-pen"></i>
                     </button>
