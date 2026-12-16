@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../AppContext';
+import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
 
 const PAGE_SIZE = 20;
 
@@ -27,10 +28,10 @@ export default function ListView({ type = '', year = '' }) {
     return matchType && matchYear;
   });
 
-  // Sort movies: active first, coming soon last, and highest ID first (newest movies first)
+  // Sort movies: active + openable premieres first, locked coming soon last, and highest ID first
   const sortedMovies = [...filteredMovies].sort((a, b) => {
-    const aComing = String(a.status || '').toLowerCase() === 'coming soon' ? 1 : 0;
-    const bComing = String(b.status || '').toLowerCase() === 'coming soon' ? 1 : 0;
+    const aComing = getPremiereScheduleInfo(a).isStandardLockedComingSoon ? 1 : 0;
+    const bComing = getPremiereScheduleInfo(b).isStandardLockedComingSoon ? 1 : 0;
     if (aComing !== bComing) {
       return aComing - bComing;
     }
@@ -140,7 +141,9 @@ export default function ListView({ type = '', year = '' }) {
       {totalMovies > 0 ? (
         <div id="movieList" className="movies-grid">
           {pageMovies.map(movie => {
-            const isComingSoon = String(movie.status || '').toLowerCase().trim() === 'coming soon';
+            const scheduleInfo = getPremiereScheduleInfo(movie);
+            const isComingSoon = scheduleInfo.isStandardLockedComingSoon;
+            const isScheduledPreview = scheduleInfo.isScheduledPreview;
             const displayType = (movie.type || type || '').toLowerCase();
             const normalizedDisplayType = displayType.charAt(0).toUpperCase() + displayType.slice(1);
             return (
@@ -164,6 +167,11 @@ export default function ListView({ type = '', year = '' }) {
                       </div>
                     </div>
                     {isComingSoon && <span className="coming-soon-badge">Coming Soon</span>}
+                    {isScheduledPreview && (
+                      <span className="coming-soon-badge premiere-red-list-badge">
+                        {scheduleInfo.shortBadge}
+                      </span>
+                    )}
                   </div>
                   <div className="list-card-details">
                     <div className="list-card-header">
@@ -172,9 +180,11 @@ export default function ListView({ type = '', year = '' }) {
                     </div>
                     <p className="list-card-info">Release : {movie.release || '-'}</p>
                     <p className="list-card-info">Language : {movie.language || normalizedDisplayType}</p>
-                    <div className="list-card-action">
+                    <div className="list-card-action" style={isScheduledPreview ? { color: '#ff4242', fontWeight: 800 } : {}}>
                       {isComingSoon ? (
                         <><i className="fa-solid fa-lock"></i> Watch Ads - Unlock</>
+                      ) : isScheduledPreview ? (
+                        <><i className="fa-solid fa-clock"></i> Coming Soon &bull; {scheduleInfo.timeText || '5:00 PM'} <i className="fa-solid fa-arrow-right"></i></>
                       ) : (
                         <><i className="fa-solid fa-circle-play"></i> Watch Ads - Unlock <i className="fa-solid fa-arrow-right"></i></>
                       )}

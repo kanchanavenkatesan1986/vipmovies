@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../AppContext';
 import { isAnimeRecord, parseEpisodesList } from '../utils/animeUtils';
+import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
 
 function getImageUrl(movie) {
   if (!movie) return '';
@@ -92,10 +93,10 @@ export default function SearchView({ query = '' }) {
       });
     }
 
-    // Sort: active first, coming soon last, then highest ID first (newest movies first)
+    // Sort: active + scheduled premieres first, locked coming soon last, then highest ID first
     return [...results].sort((a, b) => {
-      const aComing = (a.status || '').toLowerCase() === 'coming soon' ? 1 : 0;
-      const bComing = (b.status || '').toLowerCase() === 'coming soon' ? 1 : 0;
+      const aComing = getPremiereScheduleInfo(a).isStandardLockedComingSoon ? 1 : 0;
+      const bComing = getPremiereScheduleInfo(b).isStandardLockedComingSoon ? 1 : 0;
       if (aComing !== bComing) return aComing - bComing;
       const getNum = (idStr) => {
         const parts = String(idStr).split('-');
@@ -246,7 +247,9 @@ export default function SearchView({ query = '' }) {
         <>
           <div id="movieList" className="movies-grid">
             {visibleMovies.map(movie => {
-              const isComingSoon = movie.status && movie.status.toLowerCase() === 'coming soon';
+              const scheduleInfo = getPremiereScheduleInfo(movie);
+              const isComingSoon = scheduleInfo.isStandardLockedComingSoon;
+              const isScheduledPreview = scheduleInfo.isScheduledPreview;
               const isAnime = isAnimeRecord(movie);
               const eps = isAnime ? parseEpisodesList(movie) : [];
               return (
@@ -279,13 +282,22 @@ export default function SearchView({ query = '' }) {
                         </div>
                       </div>
                       {isComingSoon && <span className="coming-soon-badge">Coming Soon</span>}
+                      {isScheduledPreview && (
+                        <span className="coming-soon-badge premiere-red-list-badge">
+                          {scheduleInfo.shortBadge}
+                        </span>
+                      )}
                     </div>
                     <div className="list-card-details">
                       <h3 className="list-card-title">{movie.title}</h3>
                       <p className="list-card-info">Language: {movie.language || '-'}</p>
                       <p className="list-card-info">Release: {movie.release || '-'}</p>
-                      <div className="list-card-action">
-                        <i className="fa-solid fa-circle-play"></i> Watch Ads - Unlock
+                      <div className="list-card-action" style={isScheduledPreview ? { color: '#ff4242', fontWeight: 800 } : {}}>
+                        {isScheduledPreview ? (
+                          <><i className="fa-solid fa-clock"></i> Coming Soon &bull; {scheduleInfo.timeText || '5:00 PM'} Today</>
+                        ) : (
+                          <><i className="fa-solid fa-circle-play"></i> Watch Ads - Unlock</>
+                        )}
                       </div>
                     </div>
                   </div>

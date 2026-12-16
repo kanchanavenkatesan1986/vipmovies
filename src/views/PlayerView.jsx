@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { useApp } from '../AppContext';
 import { isAnimeRecord } from '../utils/animeUtils';
+import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
 import AdvancedVideoPlayer from '../components/player/AdvancedVideoPlayer';
 import './PlayerView.css';
 
@@ -159,6 +160,8 @@ export default function PlayerView({ movieId, episodeId, initialQuality = 'auto'
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, [isSeries, nextEpisode, baseRecord, nextMovie, initialQuality]);
 
+  const scheduleInfo = useMemo(() => getPremiereScheduleInfo(baseRecord), [baseRecord]);
+
   if (!movieId || !baseRecord || !movie) {
     return (
       <div className="vip-player-isolated-wrapper">
@@ -177,6 +180,31 @@ export default function PlayerView({ movieId, episodeId, initialQuality = 'auto'
               Go to Home
             </a>
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isSeries && scheduleInfo.isScheduledPreview && !scheduleInfo.hasPlayableFiles) {
+    return (
+      <div className="vip-player-isolated-wrapper">
+        <div className="vip-player-notfound" style={{ maxWidth: '460px', border: '1.5px solid rgba(239, 68, 68, 0.5)', background: 'rgba(20, 8, 12, 0.95)' }}>
+          <i className="fa-solid fa-clock" style={{ color: '#ff3b3b', fontSize: '42px' }}></i>
+          <h2 style={{ color: '#ff2e2e', fontWeight: 900, fontSize: '24px', margin: '10px 0 6px', letterSpacing: '0.4px' }}>
+            {scheduleInfo.bannerLabel || 'COMING SOON — TODAY 5:00 PM'}
+          </h2>
+          <p style={{ color: '#e2e8f0', fontSize: '14px', lineHeight: 1.5, marginBottom: '16px' }}>
+            <strong>{baseRecord.title}</strong> video file is scheduled to unlock Today at{' '}
+            <strong style={{ color: '#ff5252' }}>{scheduleInfo.timeText || '5:00 PM'}</strong>.
+          </p>
+          <button
+            type="button"
+            className="btn-glass-action primary premiere-open-btn"
+            style={{ maxWidth: '280px', margin: '0 auto' }}
+            onClick={handleGoBack}
+          >
+            <i className="fa-solid fa-arrow-left"></i> Back to Movie Page
+          </button>
         </div>
       </div>
     );

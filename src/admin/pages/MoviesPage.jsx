@@ -178,7 +178,11 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
 
     if (selectedStatus) {
       const normStat = selectedStatus.toLowerCase();
-      result = result.filter(m => (m.status || '').toLowerCase() === normStat);
+      result = result.filter(m => {
+        const s = String(m.status || '').toLowerCase();
+        if (normStat === 'coming soon') return s === 'coming soon' || s.startsWith('coming soon');
+        return s === normStat;
+      });
     }
 
     if (selectedCategory) {
@@ -634,7 +638,8 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
             </thead>
             <tbody>
               {paginatedMovies.map((movie) => {
-                const isComingSoon = String(movie.status || '').toLowerCase() === 'coming soon';
+                const rawStatusLower = String(movie.status || '').toLowerCase().trim();
+                const isComingSoon = rawStatusLower === 'coming soon' || rawStatusLower.startsWith('coming soon');
                 const isSelected = selectedIds.includes(movie.id);
                 const selectionIndex = selectedIds.indexOf(movie.id);
                 const selectionRank = selectionIndex !== -1 ? selectionIndex + 1 : null;
@@ -727,7 +732,7 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
                     <td>{dbToDisplayType(movie.type)}</td>
                     <td>
                       <span className={`admin-badge ${isComingSoon ? 'comingsoon' : 'active'}`}>
-                        {isComingSoon ? 'Coming Soon' : 'Active'}
+                        {isComingSoon ? (rawStatusLower === 'coming soon' ? 'Coming Soon' : movie.status) : 'Active'}
                       </span>
                     </td>
                     <td style={{ textAlign: 'right' }}>

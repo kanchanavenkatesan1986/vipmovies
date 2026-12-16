@@ -462,7 +462,8 @@ export default function MovieFormModal({
                 onChange={(e) => handleChange('status', e.target.value)}
               >
                 <option value="active">Active (Available)</option>
-                <option value="coming soon">Coming Soon</option>
+                <option value="coming soon">Coming Soon (Locked)</option>
+                <option value="coming soon 5:00pm today">Coming Soon — Today 5:00 PM (Open Movie + Red Banner)</option>
               </select>
             </div>
           </div>

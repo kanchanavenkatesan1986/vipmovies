@@ -13,8 +13,8 @@ export default defineConfig({
     port: 5173,
     host: true,
     watch: {
-      // Exclude auto-uploader folder to avoid EBUSY conflicts while pipeline writes posters
-      ignored: ['**/auto-uploader/**', '**/node_modules/**']
+      // Exclude local-only folders to avoid slow file watching / EBUSY conflicts
+      ignored: ['**/auto-uploader/**', '**/anime/**', '**/_backups/**', '**/.wrangler/**', '**/dist/**', '**/node_modules/**']
     }
   }
 });

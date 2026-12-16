@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../AppContext';
 import HomePopup from '../components/HomePopup';
 import { parseEpisodesList } from '../utils/animeUtils';
+import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
 
 export default function HomeView() {
   const { movies, slider, openMoviePreview, getWatchUrl } = useApp();
@@ -149,10 +150,14 @@ export default function HomeView() {
       .slice(0, 10);
   }, [movies]);
 
-  // Filter Hollywood movies for 2026 and status active, sorted by ID descending (newest/highest ID first)
+  // Filter Hollywood movies for 2026 (active or openable scheduled premiere), sorted by ID descending
   const hollywoodMovies = useMemo(() => {
     return (movies || [])
-      .filter(m => String(m.type).toLowerCase() === 'hollywood' && String(m.year) === '2026' && String(m.status).toLowerCase() === 'active')
+      .filter(m => {
+        if (String(m.type).toLowerCase() !== 'hollywood' || String(m.year) !== '2026') return false;
+        if (String(m.status).toLowerCase() === 'active') return true;
+        return getPremiereScheduleInfo(m).isScheduledPreview;
+      })
       .sort((a, b) => getMovieNumericOrder(b.id) - getMovieNumericOrder(a.id))
       .slice(0, 10);
   }, [movies]);
@@ -231,6 +236,7 @@ export default function HomeView() {
             {sortedSlider.map((item, i) => {
               const meta = getSlideMeta(item);
               const isActive = i === slideIndex;
+              const slidePremiere = meta.matchedMovie ? getPremiereScheduleInfo(meta.matchedMovie) : null;
 
               return (
                 <div
@@ -268,10 +274,11 @@ export default function HomeView() {
                       <div className="slider-actions">
                         <button
                           type="button"
-                          className="slider-btn-play"
+                          className={`slider-btn-play${slidePremiere?.isScheduledPreview ? ' is-premiere-btn' : ''}`}
                           onClick={(e) => handleSlideActionClick(e, meta)}
                         >
-                          <i className="fa-solid fa-play"></i> Watch
+                          <i className={`fa-solid ${slidePremiere?.isScheduledPreview ? 'fa-clock' : 'fa-play'}`}></i>
+                          {slidePremiere?.isScheduledPreview ? ` Coming Soon • ${slidePremiere.timeText || '5:00 PM'} Today` : ' Watch'}
                         </button>
                         {meta.year && (
                           <span className="slider-year-badge">
@@ -458,31 +465,39 @@ export default function HomeView() {
         </h1>
       </div>
       <div className="movie-scroll" id="hollywoodMovies">
-        {hollywoodMovies.map((movie) => (
-          <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link">
-            <div className="movie-card">
-              <div className="movie-card-img-wrapper">
-                <img 
-                  className="movie-card-img" 
-                  src={getImageUrl(movie)} 
-                  alt={movie.title} 
-                  loading="lazy"
-                />
-                {movie.year && (
-                  <span className="movie-card-year-badge">
-                    {movie.year}
-                  </span>
-                )}
-                <div className="movie-card-overlay">
-                  <div className="movie-card-play-btn">
-                    <i className="fa-solid fa-play"></i>
+        {hollywoodMovies.map((movie) => {
+          const premiereInfo = getPremiereScheduleInfo(movie);
+          return (
+            <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link">
+              <div className="movie-card">
+                <div className="movie-card-img-wrapper">
+                  <img 
+                    className="movie-card-img" 
+                    src={getImageUrl(movie)} 
+                    alt={movie.title} 
+                    loading="lazy"
+                  />
+                  {premiereInfo.isScheduledPreview && (
+                    <span className="premiere-card-red-badge">
+                      5:00 PM TODAY
+                    </span>
+                  )}
+                  {movie.year && (
+                    <span className="movie-card-year-badge">
+                      {movie.year}
+                    </span>
+                  )}
+                  <div className="movie-card-overlay">
+                    <div className="movie-card-play-btn">
+                      <i className="fa-solid fa-play"></i>
+                    </div>
                   </div>
                 </div>
+                <h1 className="movie-card-title">{movie.title}</h1>
               </div>
-              <h1 className="movie-card-title">{movie.title}</h1>
-            </div>
-          </a>
-        ))}
+            </a>
+          );
+        })}
         {hollywoodMovies.length > 0 && (
           <div className="view-all-card" onClick={() => handleFilterClick('hollywood', '2026')}>
             <div className="view-all-icon"><i className="fa-solid fa-arrow-right"></i></div>

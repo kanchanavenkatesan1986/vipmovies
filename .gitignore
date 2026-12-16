@@ -27,6 +27,17 @@ dist-ssr
 # Scratch / Temp testing
 scratch/
 auto-uploader/.tmp/
+auto-uploader/posters/
+auto-uploader/catalogs/
+auto-uploader/history.json
+auto-uploader/config.json
+auto-uploader/package-lock.json
+auto-uploader/node_modules/
+
+# Redundant root poster backups (local only; frontend serves from public/src/images/)
+/anime/
+/tamil/
+/hollywood/
 
 # Local backups (keep on disk, not in git)
 _backups/

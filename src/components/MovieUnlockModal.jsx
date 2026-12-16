@@ -1,13 +1,16 @@
 import React from 'react';
 import { useApp } from '../AppContext';
 import { isAnimeRecord, parseEpisodesList, resolveCatalogImage } from '../utils/animeUtils';
+import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
 
 export default function MovieUnlockModal() {
   const { previewMovie, closeMoviePreview, triggerRewardedAd, isAdLoading } = useApp();
 
   if (!previewMovie) return null;
 
-  const isComingSoon = previewMovie.status && previewMovie.status.toLowerCase() === 'coming soon';
+  const scheduleInfo = getPremiereScheduleInfo(previewMovie);
+  const isScheduledPreview = scheduleInfo.isScheduledPreview;
+  const isComingSoon = scheduleInfo.isStandardLockedComingSoon;
   const episodes = parseEpisodesList(previewMovie);
   const isAnime = isAnimeRecord(previewMovie);
   const isSeries = previewMovie.contentType === 'series' || episodes.length > 0;
@@ -58,6 +61,11 @@ export default function MovieUnlockModal() {
               className="glass-portrait-img"
             />
             {isComingSoon && <span className="glass-badge-cs">Coming Soon</span>}
+            {isScheduledPreview && (
+              <span className="glass-badge-cs premiere-red-modal-badge">
+                {scheduleInfo.shortBadge}
+              </span>
+            )}
           </div>
         </div>
 
@@ -84,14 +92,25 @@ export default function MovieUnlockModal() {
             </span>
           </div>
 
-          {/* Sponsor Access Glass Box */}
-          <div className="glass-policy-box">
+          {/* Sponsor Access / Premiere Drop Box */}
+          <div className={`glass-policy-box${isScheduledPreview ? ' premiere-modal-alert' : ''}`}>
             <div className="glass-policy-icon-wrap">
-              <i className="fa-solid fa-shield-halved glass-policy-icon"></i>
+              <i className={`fa-solid ${isScheduledPreview ? 'fa-clock' : 'fa-shield-halved'} glass-policy-icon`} style={isScheduledPreview ? { color: '#ff3b3b' } : {}}></i>
             </div>
             <div className="glass-policy-text">
-              <strong><i className="fa-solid fa-sparkles" style={{ color: '#10b981', marginRight: '5px' }}></i> Sponsor Access</strong>
-              <span>Watch a short sponsor message to unlock full {isSeries ? 'series episodes' : 'movie'} streaming &amp; downloads.</span>
+              {isScheduledPreview ? (
+                <>
+                  <strong style={{ color: '#ff4242', fontWeight: 900, fontSize: '13.5px', textTransform: 'uppercase' }}>
+                    COMING SOON &bull; TODAY {scheduleInfo.timeText || '5:00 PM'}
+                  </strong>
+                  <span>Video file unlocks Today at {scheduleInfo.timeText || '5:00 PM'}. Open movie page now for details &amp; live countdown!</span>
+                </>
+              ) : (
+                <>
+                  <strong><i className="fa-solid fa-sparkles" style={{ color: '#10b981', marginRight: '5px' }}></i> Sponsor Access</strong>
+                  <span>Watch a short sponsor message to unlock full {isSeries ? 'series episodes' : 'movie'} streaming &amp; downloads.</span>
+                </>
+              )}
             </div>
           </div>
 
@@ -103,12 +122,14 @@ export default function MovieUnlockModal() {
               </button>
             ) : (
               <button 
-                className="btn-glass-action primary" 
+                className={`btn-glass-action primary${isScheduledPreview ? ' premiere-open-btn' : ''}`}
                 onClick={() => triggerRewardedAd(previewMovie)}
                 disabled={isAdLoading}
               >
                 {isAdLoading ? (
-                  <><i className="fa-solid fa-spinner fa-spin"></i> Preparing Ad...</>
+                  <><i className="fa-solid fa-spinner fa-spin"></i> Opening Page...</>
+                ) : isScheduledPreview ? (
+                  <><i className="fa-solid fa-fire"></i> Open Movie &bull; Coming Soon {scheduleInfo.timeText || '5:00 PM'}</>
                 ) : (
                   <><i className="fa-solid fa-play"></i> Watch Ad to Unlock {isAnime ? 'Anime' : (isSeries ? 'Series' : 'Movie')}</>
                 )}

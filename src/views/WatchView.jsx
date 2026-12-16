@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../AppContext';
 import { fetchExactVideoSize, getDownloadUrl } from '../utils/mediaUtils';
+import {
+  getPremiereScheduleInfo,
+  isPlayableVideoUrl,
+  isPremiereReminderSaved,
+  togglePremiereReminder
+} from '../utils/comingSoonUtils';
 import WatchDetailsCard, { WatchTitleHeader } from '../components/WatchDetailsCard';
 
 function getMovieImageUrl(movie) {
@@ -52,7 +58,7 @@ function getQualityFileSize(rawUrl, durationStr, quality) {
 }
 
 export default function WatchView({ movieId }) {
-  const { movies, favorites, toggleFavorite, recordHistory, isMovieUnlocked } = useApp();
+  const { movies, favorites, toggleFavorite, recordHistory, isMovieUnlocked, forceRefreshDb } = useApp();
   const movie = movies.find(m => String(m.id || m.movieId).trim() === String(movieId || '').trim());
 
   // Automatic routing: if record is actually a series, redirect to watch-series.html
@@ -76,6 +82,24 @@ export default function WatchView({ movieId }) {
   const p1080Link = movie?.p1080 || '';
 
   const [exactSizes, setExactSizes] = useState({});
+  const [countdownNow, setCountdownNow] = useState(() => Date.now());
+  const [reminderSaved, setReminderSaved] = useState(() => isPremiereReminderSaved(movieId));
+  const [isRefreshingServer, setIsRefreshingServer] = useState(false);
+
+  const scheduleInfo = getPremiereScheduleInfo(movie);
+  const { isScheduledPreview, isStandardLockedComingSoon } = scheduleInfo;
+
+  useEffect(() => {
+    setReminderSaved(isPremiereReminderSaved(movie?.id || movieId));
+  }, [movie?.id, movieId]);
+
+  useEffect(() => {
+    if (!isScheduledPreview || !scheduleInfo.targetTimestamp) return;
+    const timer = setInterval(() => {
+      setCountdownNow(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isScheduledPreview, scheduleInfo.targetTimestamp]);
 
   useEffect(() => {
     let isMounted = true;
@@ -84,7 +108,7 @@ export default function WatchView({ movieId }) {
       { key: '720', link: p720Link },
       { key: '1080', link: p1080Link }
     ].forEach(({ key, link }) => {
-      if (link && link.trim() && link.trim() !== '#') {
+      if (isPlayableVideoUrl(link)) {
         fetchExactVideoSize(link).then(sz => {
           if (isMounted && sz) {
             setExactSizes(prev => ({ ...prev, [key]: sz }));
@@ -114,14 +138,55 @@ export default function WatchView({ movieId }) {
   }
 
   const isFavorite = favorites.some(fav => String(fav.movieId) === String(movie.id));
-  const isComingSoon = movie.status && movie.status.toLowerCase() === 'coming soon';
+  const isComingSoon = isStandardLockedComingSoon;
+
+  const remainingMs = scheduleInfo.targetTimestamp ? Math.max(0, scheduleInfo.targetTimestamp - countdownNow) : 0;
+  const countdownDropped = isScheduledPreview && scheduleInfo.targetTimestamp && remainingMs === 0;
+  const remHours = Math.floor(remainingMs / (1000 * 60 * 60));
+  const remMinutes = Math.floor((remainingMs / (1000 * 60)) % 60);
+  const remSeconds = Math.floor((remainingMs / 1000) % 60);
+
+  const handleToggleReminder = () => {
+    const nextState = togglePremiereReminder(movie.id);
+    setReminderSaved(nextState);
+    if (nextState && !isFavorite) {
+      toggleFavorite(movie);
+    }
+    if (nextState && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    if (window.UIManager?.showToast) {
+      window.UIManager.showToast(
+        nextState
+          ? `🔔 Reminder saved! Check back Today at ${scheduleInfo.timeText || '5:00 PM'}`
+          : 'Reminder removed'
+      );
+    }
+  };
+
+  const handleCheckServerNow = async () => {
+    setIsRefreshingServer(true);
+    try {
+      if (typeof forceRefreshDb === 'function') {
+        await forceRefreshDb();
+      }
+      if (window.UIManager?.showToast) {
+        window.UIManager.showToast('Checked latest server links!');
+      }
+    } finally {
+      setIsRefreshingServer(false);
+    }
+  };
 
   const handleFavoriteClick = () => toggleFavorite(movie);
 
   const handleShareClick = () => {
+    const premiereNote = isScheduledPreview
+      ? `🔥 COMING SOON — TODAY ${scheduleInfo.timeText || '5:00 PM'}!\n\n`
+      : '';
     const message =
       `VIP Movies - Watch Free Tamil & Hollywood Movies 🎬\n\n` +
-      `Watch ${movie.title} (${movie.year}) on VIP Movies!\n\n` +
+      `${premiereNote}Watch ${movie.title} (${movie.year}) on VIP Movies!\n\n` +
       `Play Store:\nhttps://play.google.com/store/apps/details?id=com.vipmovies.tvkmovies`;
     if (navigator.share) {
       navigator.share({ text: message }).catch(() => { });
@@ -148,9 +213,9 @@ export default function WatchView({ movieId }) {
     }
   };
 
-  const has460 = Boolean(p460Link && p460Link !== '#' && p460Link.trim() !== '');
-  const has720 = Boolean(p720Link && p720Link !== '#' && p720Link.trim() !== '');
-  const has1080 = Boolean(p1080Link && p1080Link !== '#' && p1080Link.trim() !== '');
+  const has460 = Boolean(!isScheduledPreview && isPlayableVideoUrl(p460Link));
+  const has720 = Boolean(!isScheduledPreview && isPlayableVideoUrl(p720Link));
+  const has1080 = Boolean(!isScheduledPreview && isPlayableVideoUrl(p1080Link));
   const bestQualityLabel = has1080 ? '1080p FHD' : has720 ? '720p HD' : has460 ? '460p SD' : 'HD';
 
   const size460 = exactSizes['460'] || (has460 ? getQualityFileSize(p460Link, movie.duration, '460p') : '');
@@ -216,20 +281,104 @@ export default function WatchView({ movieId }) {
           qualityLabel={bestQualityLabel}
         />
 
-        {/* ── ACTION BUTTONS: Watch Now opens separate player page, Direct Download downloads ── */}
-        <div className="action-buttons">
-          <button
-            type="button"
-            className="btn-watch p460"
-            onClick={() => navigateToPlayer('auto')}
-            style={{ cursor: 'pointer', border: 'none' }}
-          >
-            <i className="fa-solid fa-circle-play"></i> Watch Now
-          </button>
-          <a className="btn-download p460" href={directDownloadLink} target="_blank" rel="noopener noreferrer">
-            <i className="fa-solid fa-circle-down"></i> Direct Download
-          </a>
-        </div>
+        {/* ── ACTION BUTTONS OR BIG BOLD RED COMING SOON PREMIERE CARD ── */}
+        {isScheduledPreview ? (
+          <div className="premiere-coming-soon-card" id="premiereComingSoonCard">
+            <div className="premiere-top-pill">
+              <span className="premiere-live-dot"></span>
+              <span>SCHEDULED RELEASE</span>
+            </div>
+
+            <div className="premiere-red-headline">
+              COMING SOON &bull; TODAY {scheduleInfo.timeText || '5:00 PM'}
+            </div>
+
+            <p className="premiere-subtext">
+              {countdownDropped
+                ? '5:00 PM Release Window Active — Video File Syncing Now! Tap Check Server Below.'
+                : `Movie Page Open for Preview • HD Video Streaming & Download Unlocks Today at ${scheduleInfo.timeText || '5:00 PM'} IST`}
+            </p>
+
+            {/* Live Countdown Timer */}
+            <div className="premiere-countdown-grid">
+              <div className="premiere-time-box">
+                <span className="premiere-time-val">{String(remHours).padStart(2, '0')}</span>
+                <span className="premiere-time-lbl">HOURS</span>
+              </div>
+              <span className="premiere-time-sep">:</span>
+              <div className="premiere-time-box">
+                <span className="premiere-time-val">{String(remMinutes).padStart(2, '0')}</span>
+                <span className="premiere-time-lbl">MINUTES</span>
+              </div>
+              <span className="premiere-time-sep">:</span>
+              <div className="premiere-time-box">
+                <span className="premiere-time-val">{String(remSeconds).padStart(2, '0')}</span>
+                <span className="premiere-time-lbl">SECONDS</span>
+              </div>
+            </div>
+
+            {/* 3-Step Live Release Pipeline */}
+            <div className="premiere-pipeline">
+              <div className="premiere-step done">
+                <i className="fa-solid fa-circle-check"></i>
+                <span>Details Added</span>
+              </div>
+              <div className="premiere-step active">
+                <i className="fa-solid fa-bolt"></i>
+                <span>HD File Preparing</span>
+              </div>
+              <div className="premiere-step">
+                <i className="fa-regular fa-clock"></i>
+                <span>Live {scheduleInfo.timeText || '5:00 PM'}</span>
+              </div>
+            </div>
+
+            {/* Interactive Controls */}
+            <div className="premiere-cta-row">
+              <button
+                type="button"
+                className={`premiere-btn-notify${reminderSaved ? ' saved' : ''}`}
+                onClick={handleToggleReminder}
+              >
+                <i className={`fa-${reminderSaved ? 'solid' : 'regular'} fa-bell`}></i>
+                <span>{reminderSaved ? 'Reminder Saved ✓' : `Remind Me (${scheduleInfo.timeText || '5:00 PM'})`}</span>
+              </button>
+
+              <button
+                type="button"
+                className="premiere-btn-check"
+                onClick={handleCheckServerNow}
+                disabled={isRefreshingServer}
+              >
+                <i className={`fa-solid fa-arrows-rotate ${isRefreshingServer ? 'fa-spin' : ''}`}></i>
+                <span>{isRefreshingServer ? 'Checking...' : 'Check Server Now'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="premiere-btn-share"
+                onClick={handleShareClick}
+              >
+                <i className="fa-brands fa-whatsapp"></i>
+                <span>Share</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="action-buttons">
+            <button
+              type="button"
+              className="btn-watch p460"
+              onClick={() => navigateToPlayer('auto')}
+              style={{ cursor: 'pointer', border: 'none' }}
+            >
+              <i className="fa-solid fa-circle-play"></i> Watch Now
+            </button>
+            <a className="btn-download p460" href={directDownloadLink} target="_blank" rel="noopener noreferrer">
+              <i className="fa-solid fa-circle-down"></i> Direct Download
+            </a>
+          </div>
+        )}
 
         {/* ── STORYLINE ── */}
         <div className="story-container">
@@ -253,7 +402,11 @@ export default function WatchView({ movieId }) {
                 <div className="quality-text-group">
                   <span className="quality-label">{movie.title}</span>
                   {size460 && <span className="quality-size-badge"><i className="fa-solid fa-hard-drive"></i> {size460}</span>}
-                  {!has460 && <span className="quality-size-badge unavailable">Not Available</span>}
+                  {!has460 && (
+                    <span className={`quality-size-badge ${isScheduledPreview ? 'premiere-red-slot-badge' : 'unavailable'}`}>
+                      {isScheduledPreview ? `COMING SOON • ${scheduleInfo.timeText || '5:00 PM'} TODAY` : 'Not Available'}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="quality-actions">
@@ -294,7 +447,11 @@ export default function WatchView({ movieId }) {
                 <div className="quality-text-group">
                   <span className="quality-label">{movie.title}</span>
                   {size720 && <span className="quality-size-badge"><i className="fa-solid fa-hard-drive"></i> {size720}</span>}
-                  {!has720 && <span className="quality-size-badge unavailable">Not Available</span>}
+                  {!has720 && (
+                    <span className={`quality-size-badge ${isScheduledPreview ? 'premiere-red-slot-badge' : 'unavailable'}`}>
+                      {isScheduledPreview ? `COMING SOON • ${scheduleInfo.timeText || '5:00 PM'} TODAY` : 'Not Available'}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="quality-actions">
@@ -335,7 +492,11 @@ export default function WatchView({ movieId }) {
                 <div className="quality-text-group">
                   <span className="quality-label">{movie.title}</span>
                   {size1080 && <span className="quality-size-badge"><i className="fa-solid fa-hard-drive"></i> {size1080}</span>}
-                  {!has1080 && <span className="quality-size-badge unavailable">Not Available</span>}
+                  {!has1080 && (
+                    <span className={`quality-size-badge ${isScheduledPreview ? 'premiere-red-slot-badge' : 'unavailable'}`}>
+                      {isScheduledPreview ? `COMING SOON • ${scheduleInfo.timeText || '5:00 PM'} TODAY` : 'Not Available'}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="quality-actions">
