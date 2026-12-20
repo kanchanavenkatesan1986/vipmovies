@@ -8571,8 +8571,17 @@ button:focus-visible {
 }
 
 @keyframes premierePulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.35); opacity: 0.55; }
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.35);
+        opacity: 0.55;
+    }
 }
 
 .premiere-red-headline {
@@ -8774,9 +8783,35 @@ button:focus-visible {
     box-shadow: 0 4px 18px rgba(239, 68, 68, 0.5);
 }
 
+/* Movies List Banner & Grid Accent Overrides (shares Anime Grid layout) */
+.anime-hub-banner.movies-hub-banner {
+    background: linear-gradient(135deg, rgba(245, 197, 24, 0.13) 0%, rgba(18, 20, 32, 0.94) 55%, rgba(10, 12, 20, 0.98) 100%);
+    border-color: rgba(245, 197, 24, 0.28);
+}
 
+.anime-hub-kicker.movies-hub-kicker {
+    color: var(--accent, #f5c518);
+}
 
+.anime-stat-pill.movies-accent-pill {
+    background: rgba(245, 197, 24, 0.14);
+    border-color: rgba(245, 197, 24, 0.36);
+    color: var(--accent, #f5c518);
+}
 
+.anime-grid-card.movies-grid-card:hover {
+    border-color: rgba(245, 197, 24, 0.52);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(245, 197, 24, 0.16);
+}
 
+.anime-grid-year.movies-grid-year {
+    color: var(--accent, #f5c518);
+    background: rgba(245, 197, 24, 0.14);
+    border-color: rgba(245, 197, 24, 0.35);
+}
+
+.anime-grid-cta.movies-grid-cta:not(.soon) {
+    color: var(--accent, #f5c518);
+}
 
 

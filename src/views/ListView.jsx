@@ -1,6 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../AppContext';
-import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
+import {
+  getPremiereScheduleInfo,
+  hasPlayableMovieFiles,
+  isPlayableVideoUrl
+} from '../utils/comingSoonUtils';
+import {
+  parseEpisodesList,
+  isPlayableEpisode,
+  getCatalogNumericOrder
+} from '../utils/animeUtils';
 
 const PAGE_SIZE = 20;
 
@@ -14,6 +23,13 @@ function getImageUrl(movie) {
   return img;
 }
 
+function isPlayableSeriesEp(ep) {
+  return Boolean(
+    isPlayableEpisode(ep) ||
+    isPlayableVideoUrl(ep?.p360 || ep?.p460 || ep?.p720 || ep?.p1080)
+  );
+}
+
 export default function ListView({ type = '', year = '' }) {
   const { movies, openMoviePreview, getWatchUrl } = useApp();
   const [page, setPage] = useState(1);
@@ -21,51 +37,45 @@ export default function ListView({ type = '', year = '' }) {
   const normType = type.toLowerCase().trim();
   const normYear = year.trim();
 
-  // Filter movies matching type and year
-  const filteredMovies = movies.filter(m => {
-    const matchType = !normType || String(m.type).toLowerCase().trim() === normType;
-    const matchYear = !normYear || String(m.year).trim() === normYear;
-    return matchType && matchYear;
-  });
+  useEffect(() => {
+    setPage(1);
+  }, [normType, normYear]);
 
-  // Sort movies: active + openable premieres first, locked coming soon last, and highest ID first
-  const sortedMovies = [...filteredMovies].sort((a, b) => {
-    const aComing = getPremiereScheduleInfo(a).isStandardLockedComingSoon ? 1 : 0;
-    const bComing = getPremiereScheduleInfo(b).isStandardLockedComingSoon ? 1 : 0;
-    if (aComing !== bComing) {
-      return aComing - bComing;
-    }
-    const getNum = (id) => {
-      if (!id) return 0;
-      if (typeof window !== 'undefined' && typeof window.getMovieNumber === 'function') {
-        const num = window.getMovieNumber(id);
-        if (!isNaN(num) && num !== 0) return num;
+  // Filter movies matching type and year, then sort active/openable premieres first and highest ID first
+  const sortedMovies = useMemo(() => {
+    const filtered = (movies || []).filter(m => {
+      const matchType = !normType || String(m.type || '').toLowerCase().trim() === normType;
+      const matchYear = !normYear || String(m.year || '').trim() === normYear;
+      return matchType && matchYear;
+    });
+
+    return [...filtered].sort((a, b) => {
+      const aComing = getPremiereScheduleInfo(a).isStandardLockedComingSoon ? 1 : 0;
+      const bComing = getPremiereScheduleInfo(b).isStandardLockedComingSoon ? 1 : 0;
+      if (aComing !== bComing) {
+        return aComing - bComing;
       }
-      const parts = String(id).split(/[-_]/);
-      const last = parseInt(parts[parts.length - 1], 10);
-      return isNaN(last) ? 0 : last;
-    };
-    return getNum(b.id) - getNum(a.id); // descending: highest ID first
-  });
+      return getCatalogNumericOrder(b.id) - getCatalogNumericOrder(a.id);
+    });
+  }, [movies, normType, normYear]);
 
   const totalMovies = sortedMovies.length;
   const totalPages = Math.ceil(totalMovies / PAGE_SIZE);
-
-  // Safe page correction
   const safePage = Math.min(page, Math.max(1, totalPages));
-
   const startIndex = (safePage - 1) * PAGE_SIZE;
   const endIndex = Math.min(startIndex + PAGE_SIZE, totalMovies);
   const pageMovies = sortedMovies.slice(startIndex, endIndex);
 
-  // Title calculation
-  let pageTitle = "Movies Collection";
+  const capType = normType ? normType.charAt(0).toUpperCase() + normType.slice(1) : '';
+  let pageTitle = 'Movies Collection';
   if (normType === 'anime') {
-    pageTitle = normYear ? `${normYear} Tamil Anime` : "Tamil Anime Collection";
+    pageTitle = normYear ? `${normYear} Tamil Anime` : 'Tamil Anime Collection';
   } else if (normType && normYear) {
-    pageTitle = `${normYear} ${normType.charAt(0).toUpperCase() + normType.slice(1)} Movies`;
+    pageTitle = `${normYear} ${capType} Movies`;
   } else if (normType) {
-    pageTitle = `${normType.charAt(0).toUpperCase() + normType.slice(1)} Movies`;
+    pageTitle = `${capType} Movies`;
+  } else if (normYear) {
+    pageTitle = `${normYear} Movies & Series`;
   }
 
   const goToPage = (p) => {
@@ -82,15 +92,15 @@ export default function ListView({ type = '', year = '' }) {
     const numberBtns = [];
     for (let i = 1; i <= totalPages; i++) {
       if (i === 1 || i === totalPages || (i >= safePage - range && i <= safePage + range)) {
-        if (i === safePage) {
-          numberBtns.push(
-            <button key={i} className="pag-num-btn active">{i}</button>
-          );
-        } else {
-          numberBtns.push(
-            <button key={i} className="pag-num-btn" onClick={() => goToPage(i)}>{i}</button>
-          );
-        }
+        numberBtns.push(
+          <button
+            key={i}
+            className={`pag-num-btn${i === safePage ? ' active' : ''}`}
+            onClick={() => i !== safePage && goToPage(i)}
+          >
+            {i}
+          </button>
+        );
       } else if (i === safePage - range - 1 || i === safePage + range + 1) {
         numberBtns.push(
           <span key={`dots-${i}`} className="pag-dots">...</span>
@@ -100,7 +110,7 @@ export default function ListView({ type = '', year = '' }) {
 
     return (
       <div className="pagination-bar">
-        <button 
+        <button
           className={`pag-btn prev-btn${safePage === 1 ? ' disabled' : ''}`}
           disabled={safePage === 1}
           onClick={() => goToPage(safePage - 1)}
@@ -109,11 +119,9 @@ export default function ListView({ type = '', year = '' }) {
         </button>
         <div className="pag-middle">
           <div className="pag-count">Showing {startIndex + 1} to {endIndex} of {totalMovies} Movies</div>
-          <div className="pag-numbers">
-            {numberBtns}
-          </div>
+          <div className="pag-numbers">{numberBtns}</div>
         </div>
-        <button 
+        <button
           className={`pag-btn next-btn${safePage === totalPages ? ' disabled' : ''}`}
           disabled={safePage === totalPages}
           onClick={() => goToPage(safePage + 1)}
@@ -125,11 +133,19 @@ export default function ListView({ type = '', year = '' }) {
   };
 
   return (
-    <div className="list-view-container" style={{ width: '100%' }}>
-      {/* Dynamic Category Title */}
+    <div className="list-view-container anime-list-container" style={{ width: '100%' }}>
+      {/* Clean Section Header */}
       <div className="list-header">
         <span id="listTitle">{pageTitle}</span>
-        <a href="/home" onClick={(e) => { e.preventDefault(); window.history.pushState(null, '', '/home'); window.dispatchEvent(new PopStateEvent('popstate')); }} className="list-back-btn">
+        <a
+          href="/home"
+          onClick={(e) => {
+            e.preventDefault();
+            window.history.pushState(null, '', '/home');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          className="list-back-btn"
+        >
           <i className="fa-solid fa-arrow-left"></i> Back to Home
         </a>
       </div>
@@ -137,30 +153,44 @@ export default function ListView({ type = '', year = '' }) {
       {/* Top Pagination */}
       {renderPagination()}
 
-      {/* Movie Listing Grid */}
+      {/* Movie Listing Portrait Grid Card View */}
       {totalMovies > 0 ? (
-        <div id="movieList" className="movies-grid">
+        <div id="movieList" className="anime-grid-view">
           {pageMovies.map(movie => {
             const scheduleInfo = getPremiereScheduleInfo(movie);
             const isComingSoon = scheduleInfo.isStandardLockedComingSoon;
             const isScheduledPreview = scheduleInfo.isScheduledPreview;
+            const eps = parseEpisodesList(movie);
+            const isSeries = String(movie.contentType || '').toLowerCase().trim() === 'series' || eps.length > 0;
+            const hasPlayableContent = isSeries
+              ? (eps.some(isPlayableSeriesEp) || hasPlayableMovieFiles(movie))
+              : hasPlayableMovieFiles(movie);
+
             const displayType = (movie.type || type || '').toLowerCase();
-            const normalizedDisplayType = displayType.charAt(0).toUpperCase() + displayType.slice(1);
+            const normalizedDisplayType = displayType ? (displayType.charAt(0).toUpperCase() + displayType.slice(1)) : 'VIP';
+            const topBadgeText = isSeries
+              ? (eps.length > 0 ? `${eps.length} Eps` : 'Series')
+              : (isScheduledPreview ? (scheduleInfo.timeText || '5:00 PM') : (hasPlayableContent ? 'Movie HD' : 'Soon'));
+
             return (
-              <a 
-                key={movie.id} 
-                href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} 
+              <a
+                key={movie.id}
+                href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`}
                 onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }}
-                className="list-card-link"
+                className="list-card-link anime-grid-link"
               >
-                <div className={`list-card${isComingSoon ? ' coming-soon' : ''}`}>
-                  <div className="list-card-img-wrapper">
-                    <img 
-                      className="list-card-img" 
-                      src={getImageUrl(movie)} 
-                      alt={movie.title} 
-                      loading="lazy" 
+                <div className={`anime-grid-card movies-grid-card${isComingSoon ? ' coming-soon' : ''}`}>
+                  <div className="anime-grid-img-wrapper">
+                    <img
+                      className="anime-grid-img"
+                      src={getImageUrl(movie)}
+                      alt={movie.title}
+                      loading="lazy"
                     />
+                    <span className={`anime-card-ep-badge${!hasPlayableContent && !isComingSoon && !isScheduledPreview ? ' coming-badge' : ''}`}>
+                      <i className={`fa-solid ${isSeries ? 'fa-layer-group' : (isScheduledPreview ? 'fa-clock' : 'fa-film')}`}></i>
+                      <span>{topBadgeText}</span>
+                    </span>
                     <div className="movie-card-overlay">
                       <div className="movie-card-play-btn">
                         <i className="fa-solid fa-play"></i>
@@ -173,20 +203,23 @@ export default function ListView({ type = '', year = '' }) {
                       </span>
                     )}
                   </div>
-                  <div className="list-card-details">
-                    <div className="list-card-header">
-                      <h3 className="list-card-title">{movie.title}</h3>
-                      <span className="list-card-year">{movie.year || year}</span>
+                  <div className="anime-grid-details">
+                    <div className="anime-grid-header">
+                      <h3 className="anime-grid-title">{movie.title}</h3>
+                      <span className="anime-grid-year movies-grid-year">{movie.year || normYear || '2026'}</span>
                     </div>
-                    <p className="list-card-info">Release : {movie.release || '-'}</p>
-                    <p className="list-card-info">Language : {movie.language || normalizedDisplayType}</p>
-                    <div className="list-card-action" style={isScheduledPreview ? { color: '#ff4242', fontWeight: 800 } : {}}>
+                    <p className="anime-grid-info">{movie.category || `${normalizedDisplayType} Movies`}</p>
+                    <p className="anime-grid-info">{movie.language || normalizedDisplayType}{movie.release ? ` • ${movie.release}` : ''}</p>
+                    <div
+                      className={`anime-grid-cta movies-grid-cta${isComingSoon || (!hasPlayableContent && !isScheduledPreview) ? ' soon' : ''}`}
+                      style={isScheduledPreview ? { color: '#ff4242', fontWeight: 800 } : undefined}
+                    >
                       {isComingSoon ? (
-                        <><i className="fa-solid fa-lock"></i> Watch Ads - Unlock</>
+                        <><i className="fa-solid fa-lock"></i><span>Coming Soon</span></>
                       ) : isScheduledPreview ? (
-                        <><i className="fa-solid fa-clock"></i> Coming Soon &bull; {scheduleInfo.timeText || '5:00 PM'} <i className="fa-solid fa-arrow-right"></i></>
+                        <><i className="fa-solid fa-clock"></i><span>{scheduleInfo.timeText || '5:00 PM'} Today</span><i className="fa-solid fa-arrow-right"></i></>
                       ) : (
-                        <><i className="fa-solid fa-circle-play"></i> Watch Ads - Unlock <i className="fa-solid fa-arrow-right"></i></>
+                        <><i className="fa-solid fa-circle-play"></i><span>{isSeries ? 'Watch Series' : 'Watch Movie'}</span><i className="fa-solid fa-arrow-right"></i></>
                       )}
                     </div>
                   </div>

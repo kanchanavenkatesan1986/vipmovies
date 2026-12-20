@@ -26,6 +26,12 @@ dist-ssr
 
 # Scratch / Temp testing
 scratch/
+.env.migration
+migration/.env*
+migration/logs/
+migration/reports/
+migration/state/
+*.rclone.conf
 auto-uploader/.tmp/
 auto-uploader/posters/
 auto-uploader/catalogs/
