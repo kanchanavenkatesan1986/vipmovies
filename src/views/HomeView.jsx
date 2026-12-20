@@ -1,8 +1,83 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../AppContext';
 import HomePopup from '../components/HomePopup';
 import { parseEpisodesList } from '../utils/animeUtils';
 import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
+
+function FreeMovieScroll({ id, children }) {
+  const scrollRef = useRef(null);
+  const dragState = useRef({
+    active: false,
+    dragged: false,
+    startX: 0,
+    startScrollLeft: 0
+  });
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      const state = dragState.current;
+      const el = scrollRef.current;
+      if (!state.active || !el) return;
+      const dx = e.clientX - state.startX;
+      if (Math.abs(dx) > 6) {
+        state.dragged = true;
+        el.classList.add('is-dragging');
+      }
+      if (state.dragged) {
+        el.scrollLeft = state.startScrollLeft - dx;
+      }
+    };
+
+    const handleMouseUp = () => {
+      const state = dragState.current;
+      const el = scrollRef.current;
+      if (!state.active) return;
+      state.active = false;
+      if (el) el.classList.remove('is-dragging');
+      if (state.dragged) {
+        setTimeout(() => {
+          dragState.current.dragged = false;
+        }, 0);
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
+  const handleMouseDown = (e) => {
+    if (e.button !== 0 || !scrollRef.current) return;
+    dragState.current = {
+      active: true,
+      dragged: false,
+      startX: e.clientX,
+      startScrollLeft: scrollRef.current.scrollLeft
+    };
+  };
+
+  const handleClickCapture = (e) => {
+    if (dragState.current.dragged) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  return (
+    <div
+      ref={scrollRef}
+      id={id}
+      className="movie-scroll"
+      onMouseDown={handleMouseDown}
+      onClickCapture={handleClickCapture}
+    >
+      {children}
+    </div>
+  );
+}
 
 export default function HomeView() {
   const { movies, slider, openMoviePreview, getWatchUrl } = useApp();
@@ -328,7 +403,7 @@ export default function HomeView() {
               View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
             </h1>
           </div>
-          <div className="movie-scroll" id="animeMovies">
+          <FreeMovieScroll id="animeMovies">
             {animeMovies.map((movie) => {
               const eps = parseEpisodesList(movie);
               return (
@@ -337,6 +412,7 @@ export default function HomeView() {
                   href={getWatchUrl ? getWatchUrl(movie) : `/watch-anime.html?id=${encodeURIComponent(movie.id)}`}
                   onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }}
                   className="movie-card-link"
+                  draggable={false}
                 >
                   <div className="movie-card anime-home-card">
                     <div className="movie-card-img-wrapper">
@@ -345,6 +421,7 @@ export default function HomeView() {
                         src={getImageUrl(movie)}
                         alt={movie.title}
                         loading="lazy"
+                        draggable={false}
                       />
                       <span className="anime-scroll-ep-badge">
                         {eps.length > 0 ? `${eps.length} Eps` : 'Anime'}
@@ -375,7 +452,7 @@ export default function HomeView() {
               <div className="view-all-icon"><i className="fa-solid fa-arrow-right"></i></div>
               <div className="view-all-text">View All</div>
             </div>
-          </div>
+          </FreeMovieScroll>
         </>
       )}
 
@@ -423,9 +500,9 @@ export default function HomeView() {
           View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
         </h1>
       </div>
-      <div className="movie-scroll" id="tamilMovies">
+      <FreeMovieScroll id="tamilMovies">
         {tamilMovies.map((movie) => (
-          <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link">
+          <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link" draggable={false}>
             <div className="movie-card">
               <div className="movie-card-img-wrapper">
                 <img 
@@ -433,6 +510,7 @@ export default function HomeView() {
                   src={getImageUrl(movie)} 
                   alt={movie.title} 
                   loading="lazy"
+                  draggable={false}
                 />
                 {movie.year && (
                   <span className="movie-card-year-badge">
@@ -455,7 +533,7 @@ export default function HomeView() {
             <div className="view-all-text">View All</div>
           </div>
         )}
-      </div>
+      </FreeMovieScroll>
 
       {/* Hollywood Movies */}
       <div className="info">
@@ -464,11 +542,11 @@ export default function HomeView() {
           View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
         </h1>
       </div>
-      <div className="movie-scroll" id="hollywoodMovies">
+      <FreeMovieScroll id="hollywoodMovies">
         {hollywoodMovies.map((movie) => {
           const premiereInfo = getPremiereScheduleInfo(movie);
           return (
-            <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link">
+            <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link" draggable={false}>
               <div className="movie-card">
                 <div className="movie-card-img-wrapper">
                   <img 
@@ -476,6 +554,7 @@ export default function HomeView() {
                     src={getImageUrl(movie)} 
                     alt={movie.title} 
                     loading="lazy"
+                    draggable={false}
                   />
                   {premiereInfo.isScheduledPreview && (
                     <span className="premiere-card-red-badge">
@@ -504,7 +583,7 @@ export default function HomeView() {
             <div className="view-all-text">View All</div>
           </div>
         )}
-      </div>
+      </FreeMovieScroll>
       <HomePopup />
     </>
   );

@@ -1041,12 +1041,21 @@ body {
     overflow-y: hidden;
     white-space: nowrap;
     display: flex;
-    gap: 14px;
-    padding: 4px 4px 14px 4px;
-    margin-bottom: 18px;
+    gap: 8px;
+    padding: 4px 2px 10px 2px;
+    margin-bottom: 14px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+    overscroll-behavior-x: auto;
+    touch-action: pan-x pan-y;
+    cursor: grab;
+}
+
+.movie-scroll.is-dragging {
+    cursor: grabbing;
+    user-select: none;
 }
 
 .movie-scroll::-webkit-scrollbar {
@@ -1059,6 +1068,7 @@ body {
     text-decoration: none;
     color: inherit;
     flex-shrink: 0;
+    -webkit-user-drag: none;
 }
 
 .movie-card {
@@ -1072,7 +1082,7 @@ body {
     display: flex;
     flex-direction: column;
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
-    scroll-snap-align: start;
+    scroll-snap-align: none;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
 }
@@ -1115,6 +1125,8 @@ body {
     transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
     position: relative;
     z-index: 1;
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
 .movie-card:hover .movie-card-img {
@@ -1217,7 +1229,7 @@ body {
     transition: all 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
     flex-shrink: 0;
     height: 248px;
-    scroll-snap-align: start;
+    scroll-snap-align: none;
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
@@ -1950,6 +1962,12 @@ body {
     .movies-grid {
         grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
         gap: 8px;
+    }
+
+    .movie-scroll {
+        gap: 6px;
+        padding: 4px 2px 8px 2px;
+        margin-bottom: 12px;
     }
 
     .movie-card {
@@ -8813,5 +8831,3 @@ button:focus-visible {
 .anime-grid-cta.movies-grid-cta:not(.soon) {
     color: var(--accent, #f5c518);
 }
-
-
