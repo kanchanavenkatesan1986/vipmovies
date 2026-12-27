@@ -1,52 +1,35 @@
 /**
  * Media Metadata & URL Resolution Utility for VIP Movies
  * Supports BOTH relative file paths (e.g. "hollywood/2026/run-away/file.mp4")
- * and full CDN URLs (e.g. "https://api-download.akatsuki-pvt-ltd.workers.dev/...").
+ * and full CDN URLs (e.g. "https://vip-files.ellayaff.workers.dev/media/...").
  *
  * Probes exact video size (via HEAD / Range request Content-Length)
  * and exact video duration (via browser HTML5 video metadata probing)
  * with multi-tier caching (memory + sessionStorage).
  */
 
-export const DEFAULT_MEDIA_BASE_URL = 'https://api-download.akatsuki-pvt-ltd.workers.dev';
+import {
+  DEFAULT_MEDIA_BASE_URL,
+  getStorageConfig,
+  saveStorageConfig
+} from './storageConfig';
+
+export { DEFAULT_MEDIA_BASE_URL };
 
 /**
- * Get current configured Media Base URL (from localStorage or environment fallback)
+ * Get current configured Media Base URL (from unified storageConfig)
  */
 export function getMediaBaseUrl() {
-  try {
-    const local = localStorage.getItem('vip_upload_settings');
-    if (local) {
-      const parsed = JSON.parse(local);
-      if (parsed.mediaBaseUrl && typeof parsed.mediaBaseUrl === 'string' && parsed.mediaBaseUrl.trim()) {
-        let base = parsed.mediaBaseUrl.trim();
-        // Remove trailing slashes
-        return base.replace(/\/+$/, '');
-      }
-    }
-  } catch {}
-
-  const envBase = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_MEDIA_BASE_URL)
-    ? import.meta.env.VITE_MEDIA_BASE_URL
-    : DEFAULT_MEDIA_BASE_URL;
-
-  return (envBase || DEFAULT_MEDIA_BASE_URL).replace(/\/+$/, '');
+  return getStorageConfig().mediaBaseUrl;
 }
 
 /**
- * Persist an updated Media Base URL to localStorage
+ * Persist an updated Media Base URL to unified storageConfig
  */
 export function setMediaBaseUrl(newBaseUrl) {
-  try {
-    const local = localStorage.getItem('vip_upload_settings');
-    const parsed = local ? JSON.parse(local) : {};
-    const clean = (newBaseUrl || DEFAULT_MEDIA_BASE_URL).trim().replace(/\/+$/, '');
-    parsed.mediaBaseUrl = clean;
-    localStorage.setItem('vip_upload_settings', JSON.stringify(parsed));
-    return clean;
-  } catch {
-    return DEFAULT_MEDIA_BASE_URL;
-  }
+  const clean = (newBaseUrl || DEFAULT_MEDIA_BASE_URL).trim().replace(/\/+$/, '');
+  const updated = saveStorageConfig({ mediaBaseUrl: clean, customMediaOverride: true });
+  return updated.mediaBaseUrl;
 }
 
 /**
@@ -69,6 +52,45 @@ export function resolveMediaUrl(rawPathOrUrl) {
   const base = getMediaBaseUrl();
   const cleanPath = trimmed.replace(/^\/+/, '');
   return `${base}/${cleanPath}`;
+}
+
+/**
+ * Unified Poster / Thumbnail URL resolver across User-Side & Admin:
+ * - Full URLs (`https://...`) -> kept intact
+ * - R2 poster keys (`posters/...` or `r2:...`) -> resolved via current R2 Media Base URL
+ * - Legacy static filenames (`Movie.jpg` or `slug/1.jpg`) -> `/src/images/{type}/{year}/{img}`
+ */
+export function resolvePosterUrl(movieOrItem, overrideImage = '') {
+  const img = String(overrideImage || movieOrItem?.image || '').trim();
+  if (!img) return '';
+  if (/^(?:https?:\/\/|data:|blob:)/i.test(img)) return img;
+  if (img.startsWith('r2:')) {
+    return resolveMediaUrl(img.slice(3));
+  }
+  if (img.startsWith('posters/') || img.startsWith('/posters/')) {
+    return resolveMediaUrl(img.replace(/^\/+/, ''));
+  }
+
+  const type = String(movieOrItem?.type || '').toLowerCase().trim();
+  const year = String(movieOrItem?.year || '2026').trim();
+  if (type && year) {
+    return `/src/images/${type}/${year}/${img}`;
+  }
+  return img;
+}
+
+/**
+ * Fallback R2 poster URL when a legacy `/src/images/...` file is not in the static bundle
+ */
+export function getPosterFallbackUrl(movieOrItem, overrideImage = '') {
+  const img = String(overrideImage || movieOrItem?.image || '').trim();
+  if (!img || /^(?:https?:\/\/|data:|blob:)/i.test(img) || img.startsWith('posters/')) return '';
+  const type = String(movieOrItem?.type || '').toLowerCase().trim();
+  const year = String(movieOrItem?.year || '2026').trim();
+  if (type && year) {
+    return resolveMediaUrl(`posters/${type}/${year}/${img}`);
+  }
+  return '';
 }
 
 // In-memory cache to prevent redundant network requests across component re-renders

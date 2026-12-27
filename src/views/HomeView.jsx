@@ -3,6 +3,7 @@ import { useApp } from '../AppContext';
 import HomePopup from '../components/HomePopup';
 import { parseEpisodesList } from '../utils/animeUtils';
 import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
+import { resolvePosterUrl } from '../utils/mediaUtils';
 
 function FreeMovieScroll({ id, children }) {
   const scrollRef = useRef(null);
@@ -245,15 +246,7 @@ export default function HomeView() {
       .slice(0, 10);
   }, [movies]);
 
-  const getImageUrl = (movie) => {
-    if (!movie) return '';
-    const img = movie.image || '';
-    if (img.startsWith('http://') || img.startsWith('https://')) return img;
-    const type = (movie.type || '').toLowerCase();
-    const year = movie.year || '';
-    if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-    return img;
-  };
+  const getImageUrl = (movie) => resolvePosterUrl(movie);
 
   const handleFilterClick = (type, year) => {
     const qs = year ? `type=${type}&year=${year}` : `type=${type}`;

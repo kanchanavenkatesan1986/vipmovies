@@ -1,28 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../components/layout/AdminLayout';
-import { getMediaBaseUrl, setMediaBaseUrl, resolveMediaUrl, DEFAULT_MEDIA_BASE_URL } from '../../utils/mediaUtils';
+import {
+  DEFAULT_AUTO_UPLOADER_URL,
+  DEFAULT_MEDIA_BASE_URL,
+  DEFAULT_MOVIES_API_BASE,
+  DEFAULT_UPLOAD_TOKEN,
+  DEFAULT_WORKER_BASE_URL,
+  deriveMediaBaseUrl,
+  getStorageConfig,
+  resetStorageConfig,
+  syncStorageConfigEverywhere
+} from '../../utils/storageConfig';
+import { fileManagerApi } from '../services/fileManager/fileManagerApi';
+import { resolvePosterUrl } from '../../utils/mediaUtils';
 
-const DEFAULT_API_BASE = 'https://api-movies.akatsuki-pvt-ltd.workers.dev';
-
-function getSettings() {
-  try {
-    const raw = localStorage.getItem('vip_upload_settings');
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveSettings(partial) {
-  try {
-    const current = getSettings();
-    const updated = { ...current, ...partial };
-    localStorage.setItem('vip_upload_settings', JSON.stringify(updated));
-    return updated;
-  } catch {
-    return {};
-  }
-}
+const DEFAULT_API_BASE = DEFAULT_MOVIES_API_BASE;
 
 function isValidMovieTitle(title) {
   if (!title || typeof title !== 'string') return false;
@@ -39,11 +31,18 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
   // Navigation tabs
   const [activeTab, setActiveTab] = useState('storage'); // 'storage' | 'cdn' | 'cache'
 
-  // Settings state
-  const [mediaBase, setMediaBase] = useState(() => getMediaBaseUrl());
-  const [apiBase, setApiBase] = useState(DEFAULT_API_BASE);
-  const [urlMode, setUrlMode] = useState('path');
+  // Settings state (Unified Single Unit)
+  const [workerBase, setWorkerBase] = useState(() => getStorageConfig().workerBaseUrl);
+  const [customMediaOverride, setCustomMediaOverride] = useState(() => getStorageConfig().customMediaOverride);
+  const [mediaBase, setMediaBase] = useState(() => getStorageConfig().mediaBaseUrl);
+  const [r2Token, setR2Token] = useState(() => getStorageConfig().r2Token);
+  const [autoUploaderUrl, setAutoUploaderUrl] = useState(() => getStorageConfig().autoUploaderUrl);
+  const [uploaderToken, setUploaderToken] = useState(() => getStorageConfig().uploaderToken);
+  const [apiBase, setApiBase] = useState(() => getStorageConfig().apiBaseUrl);
+  const [urlMode, setUrlMode] = useState(() => getStorageConfig().urlMode);
   const [savedMsg, setSavedMsg] = useState('');
+  const [syncReport, setSyncReport] = useState(null);
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
 
   // Storage Explorer state
   const [selectedTable, setSelectedTable] = useState('tamil_2026');
@@ -57,32 +56,73 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
   const [inspectModalItem, setInspectModalItem] = useState(null);
 
   // Health check state
-  const [healthStatus, setHealthStatus] = useState({ api: null, cdn: null, checking: false });
+  const [healthStatus, setHealthStatus] = useState({ api: null, worker: null, cdn: null, uploader: null, checking: false });
 
   // Initial load
   useEffect(() => {
-    const s = getSettings();
-    setMediaBase(s.mediaBaseUrl || getMediaBaseUrl() || DEFAULT_MEDIA_BASE_URL);
-    setApiBase(s.apiBaseUrl || DEFAULT_API_BASE);
-    setUrlMode(s.urlMode || 'path');
+    const s = getStorageConfig();
+    setWorkerBase(s.workerBaseUrl);
+    setCustomMediaOverride(s.customMediaOverride);
+    setMediaBase(s.mediaBaseUrl);
+    setR2Token(s.r2Token);
+    setAutoUploaderUrl(s.autoUploaderUrl);
+    setUploaderToken(s.uploaderToken || '');
+    setApiBase(s.apiBaseUrl);
+    setUrlMode(s.urlMode);
     loadTableData(selectedTable);
   }, []);
 
-  const handleSaveConfig = () => {
-    setMediaBaseUrl(mediaBase);
-    saveSettings({ mediaBaseUrl: mediaBase, apiBaseUrl: apiBase, urlMode });
-    setSavedMsg('✓ Settings saved successfully!');
-    setTimeout(() => setSavedMsg(''), 3000);
+  const effectiveMediaBase = customMediaOverride
+    ? (mediaBase || deriveMediaBaseUrl(workerBase)).trim().replace(/\/+$/, '')
+    : deriveMediaBaseUrl(workerBase);
+
+  const handleWorkerBaseChange = (val) => {
+    setWorkerBase(val);
+    if (!customMediaOverride) {
+      setMediaBase(deriveMediaBaseUrl(val));
+    }
   };
 
-  const handleResetConfig = () => {
-    setMediaBase(DEFAULT_MEDIA_BASE_URL);
-    setApiBase(DEFAULT_API_BASE);
-    setUrlMode('path');
-    setMediaBaseUrl(DEFAULT_MEDIA_BASE_URL);
-    saveSettings({ mediaBaseUrl: DEFAULT_MEDIA_BASE_URL, apiBaseUrl: DEFAULT_API_BASE, urlMode: 'path' });
-    setSavedMsg('✓ Defaults restored!');
-    setTimeout(() => setSavedMsg(''), 3000);
+  const handleSaveConfig = async () => {
+    setIsSavingConfig(true);
+    setSavedMsg('');
+    try {
+      const report = await syncStorageConfigEverywhere({
+        workerBaseUrl: workerBase,
+        customMediaOverride,
+        mediaBaseUrl: effectiveMediaBase,
+        r2Token,
+        autoUploaderUrl,
+        uploaderToken,
+        apiBaseUrl: apiBase,
+        urlMode
+      });
+      fileManagerApi.clearConfigCache();
+      setWorkerBase(report.saved.workerBaseUrl);
+      setMediaBase(report.saved.mediaBaseUrl);
+      setSyncReport(report);
+      setSavedMsg('✓ Saved & synced User-Side + Admin!');
+      setTimeout(() => setSavedMsg(''), 4000);
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  const handleResetConfig = async () => {
+    const reset = resetStorageConfig();
+    fileManagerApi.clearConfigCache();
+    setWorkerBase(reset.workerBaseUrl);
+    setCustomMediaOverride(false);
+    setMediaBase(reset.mediaBaseUrl);
+    setR2Token(reset.r2Token);
+    setAutoUploaderUrl(reset.autoUploaderUrl);
+    setUploaderToken(reset.uploaderToken || '');
+    setApiBase(reset.apiBaseUrl);
+    setUrlMode(reset.urlMode);
+    setSyncReport(null);
+    await syncStorageConfigEverywhere(reset).then(setSyncReport).catch(() => {});
+    setSavedMsg('✓ Defaults restored & synced!');
+    setTimeout(() => setSavedMsg(''), 4000);
   };
 
   const loadTableData = async (table) => {
@@ -197,16 +237,20 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
   };
 
   const handleCheckHealth = async () => {
-    setHealthStatus({ api: 'checking', cdn: 'checking', checking: true });
-    const apiEndpoint = `${(apiBase || DEFAULT_API_BASE).replace(/\/+$/, '')}/api/tamil_2026?_t=${Date.now()}`;
-    const cdnEndpoint = `${(mediaBase || DEFAULT_MEDIA_BASE_URL).replace(/\/+$/, '')}/health`;
+    setHealthStatus({ api: 'checking', worker: 'checking', cdn: 'checking', uploader: 'checking', checking: true });
+    const cleanApi = (apiBase || DEFAULT_MOVIES_API_BASE).replace(/\/+$/, '');
+    const cleanWorker = (workerBase || DEFAULT_WORKER_BASE_URL).replace(/\/+$/, '');
+    const cleanMedia = (effectiveMediaBase || DEFAULT_MEDIA_BASE_URL).replace(/\/+$/, '');
+    const cleanUploader = (autoUploaderUrl || DEFAULT_AUTO_UPLOADER_URL).replace(/\/+$/, '');
 
     let apiRes = 'Error';
+    let workerRes = 'Error';
     let cdnRes = 'Error';
+    let uploaderRes = 'Offline';
 
     try {
       const t0 = performance.now();
-      const r = await fetch(apiEndpoint);
+      const r = await fetch(`${cleanApi}/api/tamil_2026?_t=${Date.now()}`);
       if (r.ok) apiRes = `Online (${Math.round(performance.now() - t0)}ms)`;
     } catch {
       apiRes = 'Offline / Blocked';
@@ -214,13 +258,36 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
 
     try {
       const t0 = performance.now();
-      const r = await fetch(cdnEndpoint, { method: 'HEAD' }).catch(() => fetch(mediaBase, { method: 'HEAD' }));
-      cdnRes = `Online (${Math.round(performance.now() - t0)}ms)`;
+      const r = await fetch(`${cleanWorker}/health`);
+      if (r.ok) {
+        const ms = Math.round(performance.now() - t0);
+        workerRes = `Online (${ms}ms)`;
+        cdnRes = `Online via /media (${ms}ms)`;
+      } else {
+        workerRes = `HTTP ${r.status}`;
+      }
     } catch {
-      cdnRes = 'Reachable via Player';
+      workerRes = 'Offline / Blocked';
+      try {
+        const t1 = performance.now();
+        await fetch(cleanMedia, { method: 'HEAD' });
+        cdnRes = `Online (${Math.round(performance.now() - t1)}ms)`;
+      } catch {
+        cdnRes = 'Offline / Blocked';
+      }
     }
 
-    setHealthStatus({ api: apiRes, cdn: cdnRes, checking: false });
+    try {
+      const t0 = performance.now();
+      const headers = uploaderToken ? { Authorization: `Bearer ${uploaderToken}` } : {};
+      const r = await fetch(`${cleanUploader}/api/storage-config`, { headers });
+      if (r.ok) uploaderRes = `Online (${Math.round(performance.now() - t0)}ms)`;
+      else if (r.status === 401) uploaderRes = 'Online (Token Needed)';
+    } catch {
+      uploaderRes = 'Offline (Not Running)';
+    }
+
+    setHealthStatus({ api: apiRes, worker: workerRes, cdn: cdnRes, uploader: uploaderRes, checking: false });
   };
 
   // Metrics calculation
@@ -557,7 +624,7 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                         const isSeries = item.contentType === 'series' || (Array.isArray(item.episodes) && item.episodes.length > 0);
                         const cat = (item.type || (selectedTable === 'tamil_anime' ? 'anime' : selectedTable.split('_')[0])).toLowerCase();
                         const yr = String(item.year || '2026').trim();
-                        const posterUrl = item.image ? `/src/images/${cat}/${yr}/${encodeURIComponent(item.image)}` : '';
+                        const posterUrl = resolvePosterUrl({ ...item, type: cat, year: yr });
                         
                         let videoSourcePreview = '';
                         if (isSeries) {
@@ -657,22 +724,102 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
         {activeTab === 'cdn' && (
           <div>
             <div style={cardStyle}>
-              <div style={{ fontSize: '16px', fontWeight: 700, color: '#fff', marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ fontSize: '16px', fontWeight: 700, color: '#fff', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <i className="fa-solid fa-server" style={{ color: 'var(--admin-blue)' }}></i>
-                Worker & Database Endpoints
+                Unified R2 Storage &amp; Endpoints (Single Unit)
               </div>
+              <p style={{ fontSize: '12px', color: 'var(--admin-text-dim)', marginBottom: '18px' }}>
+                Change one Worker Base URL here to update <strong>User-Side Streaming/Download</strong>, <strong>Admin File Manager</strong>, and <strong>Auto-Uploader</strong> together.
+              </p>
 
-              <div style={{ marginBottom: '20px' }}>
-                <label style={labelStyle}>CDN Media Base URL (Cloudflare Worker R2 Download)</label>
+              {/* Single-Unit Unified Worker Base URL */}
+              <div style={{ marginBottom: '16px' }}>
+                <label style={labelStyle}>Unified R2 Worker Base URL (User + Admin + Auto-Uploader)</label>
                 <input
                   style={inputStyle}
-                  value={mediaBase}
-                  onChange={e => setMediaBase(e.target.value)}
-                  placeholder={DEFAULT_MEDIA_BASE_URL}
+                  value={workerBase}
+                  onChange={e => handleWorkerBaseChange(e.target.value)}
+                  placeholder={DEFAULT_WORKER_BASE_URL}
                 />
-                <p style={{ fontSize: '11.5px', color: 'var(--admin-text-dim)', marginTop: '6px' }}>
-                  Base URL prepended to all relative storage paths for video playback and downloads.
-                </p>
+                <div style={{
+                  marginTop: '10px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid var(--admin-border)',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '10px',
+                  fontSize: '11.5px'
+                }}>
+                  <div>
+                    <div style={{ color: '#38bdf8', fontWeight: 700 }}>User-Side Media CDN</div>
+                    <div style={{ color: 'var(--admin-text-dim)', wordBreak: 'break-all' }}>{effectiveMediaBase}</div>
+                  </div>
+                  <div>
+                    <div style={{ color: '#a78bfa', fontWeight: 700 }}>Admin File Manager Base</div>
+                    <div style={{ color: 'var(--admin-text-dim)', wordBreak: 'break-all' }}>{(workerBase || DEFAULT_WORKER_BASE_URL).replace(/\/+$/, '')}/admin/*</div>
+                  </div>
+                  <div>
+                    <div style={{ color: '#10b981', fontWeight: 700 }}>Auto-Uploader Base</div>
+                    <div style={{ color: 'var(--admin-text-dim)', wordBreak: 'break-all' }}>{(workerBase || DEFAULT_WORKER_BASE_URL).replace(/\/+$/, '')}/uploader/*</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional Custom Media Base Override */}
+              <div style={{ marginBottom: '18px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#cbd5e1', cursor: 'pointer', marginBottom: '8px' }}>
+                  <input
+                    type="checkbox"
+                    checked={customMediaOverride}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setCustomMediaOverride(checked);
+                      if (!checked) setMediaBase(deriveMediaBaseUrl(workerBase));
+                    }}
+                  />
+                  <span>Use custom User-Side Media URL instead of auto-derived <code>&lt;workerBase&gt;/media</code></span>
+                </label>
+                {customMediaOverride && (
+                  <input
+                    style={inputStyle}
+                    value={mediaBase}
+                    onChange={e => setMediaBase(e.target.value)}
+                    placeholder={DEFAULT_MEDIA_BASE_URL}
+                  />
+                )}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px', marginBottom: '18px' }}>
+                <div>
+                  <label style={labelStyle}>R2 Worker Bearer Token</label>
+                  <input
+                    style={inputStyle}
+                    value={r2Token}
+                    onChange={e => setR2Token(e.target.value)}
+                    placeholder={DEFAULT_UPLOAD_TOKEN}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Auto-Uploader Server URL (Local or HF Space)</label>
+                  <input
+                    style={inputStyle}
+                    value={autoUploaderUrl}
+                    onChange={e => setAutoUploaderUrl(e.target.value)}
+                    placeholder={DEFAULT_AUTO_UPLOADER_URL}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Auto-Uploader Access Token (Optional)</label>
+                  <input
+                    style={inputStyle}
+                    type="password"
+                    value={uploaderToken}
+                    onChange={e => setUploaderToken(e.target.value)}
+                    placeholder="UPLOADER_ACCESS_TOKEN (if enabled on HF Space)"
+                  />
+                </div>
               </div>
 
               <div style={{ marginBottom: '20px' }}>
@@ -681,7 +828,7 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                   style={inputStyle}
                   value={apiBase}
                   onChange={e => setApiBase(e.target.value)}
-                  placeholder={DEFAULT_API_BASE}
+                  placeholder={DEFAULT_MOVIES_API_BASE}
                 />
                 <p style={{ fontSize: '11.5px', color: 'var(--admin-text-dim)', marginTop: '6px' }}>
                   Endpoint providing database CRUD operations for movie and series catalog tables.
@@ -694,7 +841,7 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                   {[
                     { value: 'path', label: 'Relative Storage Path (Default)', desc: 'e.g. "hollywood/2026/run-away/movie.mp4"', color: '#10b981' },
-                    { value: 'cdn', label: 'Full CDN URL Mode', desc: 'e.g. "https://api-download.../movie.mp4"', color: '#38bdf8' }
+                    { value: 'cdn', label: 'Full CDN URL Mode', desc: `e.g. "${effectiveMediaBase}/movie.mp4"`, color: '#38bdf8' }
                   ].map(opt => (
                     <label
                       key={opt.value}
@@ -722,14 +869,16 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
               </div>
 
               {/* Action buttons */}
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={handleSaveConfig}
+                  disabled={isSavingConfig}
                   className="admin-btn primary"
                   style={{ padding: '10px 24px', fontSize: '13px', fontWeight: 700 }}
                 >
-                  <i className="fa-solid fa-floppy-disk" style={{ marginRight: '6px' }}></i> Save Endpoints
+                  <i className={`fa-solid ${isSavingConfig ? 'fa-spinner fa-spin' : 'fa-floppy-disk'}`} style={{ marginRight: '6px' }}></i>
+                  {isSavingConfig ? 'Syncing All...' : 'Save & Sync All (User + Admin + Uploader)'}
                 </button>
                 <button
                   type="button"
@@ -743,6 +892,28 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                   <span style={{ color: '#10b981', fontSize: '13px', fontWeight: 700 }}>{savedMsg}</span>
                 )}
               </div>
+
+              {syncReport && (
+                <div style={{
+                  marginTop: '14px',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: 'rgba(15, 23, 42, 0.7)',
+                  border: '1px solid var(--admin-border)',
+                  display: 'flex',
+                  gap: '16px',
+                  flexWrap: 'wrap',
+                  fontSize: '12px'
+                }}>
+                  <span style={{ color: '#10b981' }}>✓ Browser (User + Admin): Saved</span>
+                  <span style={{ color: syncReport.autoUploader.ok ? '#10b981' : '#f59e0b' }}>
+                    {syncReport.autoUploader.ok ? '✓ Auto-Uploader (config.json): Synced' : `• Auto-Uploader: ${syncReport.autoUploader.status}`}
+                  </span>
+                  <span style={{ color: syncReport.worker.ok ? '#10b981' : '#f59e0b' }}>
+                    {syncReport.worker.ok ? '✓ R2 Worker (system/storage_config.json): Synced' : `• R2 Worker: ${syncReport.worker.status}`}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -770,12 +941,32 @@ export default function SettingsPage({ currentRoute, navigateTo }) {
                 </div>
 
                 <div style={{ background: 'var(--admin-bg)', padding: '16px', borderRadius: '12px', border: '1px solid var(--admin-border)' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>R2 CDN Worker</div>
+                  <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>Unified R2 Worker</div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#a78bfa', marginTop: '6px' }}>
+                    {healthStatus.worker || 'Not tested'}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--admin-text-muted)', marginTop: '4px', wordBreak: 'break-all' }}>
+                    {workerBase}
+                  </div>
+                </div>
+
+                <div style={{ background: 'var(--admin-bg)', padding: '16px', borderRadius: '12px', border: '1px solid var(--admin-border)' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>User-Side Media CDN</div>
                   <div style={{ fontSize: '15px', fontWeight: 800, color: '#10b981', marginTop: '6px' }}>
                     {healthStatus.cdn || 'Not tested'}
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--admin-text-muted)', marginTop: '4px', wordBreak: 'break-all' }}>
-                    {mediaBase}
+                    {effectiveMediaBase}
+                  </div>
+                </div>
+
+                <div style={{ background: 'var(--admin-bg)', padding: '16px', borderRadius: '12px', border: '1px solid var(--admin-border)' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--admin-text-dim)' }}>Auto-Uploader Server</div>
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: '#f59e0b', marginTop: '6px' }}>
+                    {healthStatus.uploader || 'Not tested'}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--admin-text-muted)', marginTop: '4px', wordBreak: 'break-all' }}>
+                    {autoUploaderUrl}
                   </div>
                 </div>
               </div>

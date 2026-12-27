@@ -1,4 +1,5 @@
 import { playerStorage } from '../components/player/playerUtils.js';
+import { resolvePosterUrl } from './mediaUtils.js';
 
 /**
  * Checks whether a catalog item belongs to the dedicated Tamil Anime collection.
@@ -33,11 +34,9 @@ export function parseEpisodesList(item) {
 export function resolveCatalogImage(item, overrideImage = '') {
   const img = overrideImage || item?.image || '';
   if (!img) return '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
   const type = String(item?.type || (isAnimeRecord(item) ? 'anime' : '')).toLowerCase().trim();
   const year = String(item?.year || '2026').trim();
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl({ ...item, type, year }, overrideImage);
 }
 
 /**

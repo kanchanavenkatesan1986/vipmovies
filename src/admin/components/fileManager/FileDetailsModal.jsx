@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { fileManagerApi } from '../../services/fileManager/fileManagerApi';
 import { formatBytes, formatDate } from '../../services/fileManager/fileManagerUtils';
 import { showToast } from '../common/ToastContainer';
+import { DEFAULT_MEDIA_BASE_URL } from '../../../utils/storageConfig';
 
 export default function FileDetailsModal({
   isOpen,
@@ -49,7 +50,7 @@ export default function FileDetailsModal({
 
   const item = details || fileItem;
   const cleanKey = (fileItem.key || '').replace(/^\/+/, '');
-  const defaultDownloadUrl = `https://api-download.akatsuki-pvt-ltd.workers.dev/${cleanKey}`;
+  const defaultDownloadUrl = `${DEFAULT_MEDIA_BASE_URL}/${cleanKey}`;
   const displayUrl = mediaUrl || defaultDownloadUrl;
 
   const handleCopyKey = () => {

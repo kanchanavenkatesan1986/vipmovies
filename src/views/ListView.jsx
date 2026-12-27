@@ -10,17 +10,12 @@ import {
   isPlayableEpisode,
   getCatalogNumericOrder
 } from '../utils/animeUtils';
+import { resolvePosterUrl } from '../utils/mediaUtils';
 
 const PAGE_SIZE = 20;
 
 function getImageUrl(movie) {
-  if (!movie) return '';
-  const img = movie.image || '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (movie.type || '').toLowerCase();
-  const year = movie.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl(movie);
 }
 
 function isPlayableSeriesEp(ep) {

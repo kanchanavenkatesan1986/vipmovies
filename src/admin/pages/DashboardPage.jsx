@@ -7,6 +7,7 @@ import SlideFormModal from '../components/slides/SlideFormModal';
 import { movieApi } from '../services/movieApi';
 import { slideApi } from '../services/slideApi';
 import { showToast } from '../components/common/ToastContainer';
+import { resolvePosterUrl } from '../../utils/mediaUtils';
 
 import { api } from '../services/api';
 
@@ -245,9 +246,7 @@ export default function DashboardPage({ navigateTo }) {
               <tbody>
                 {recentMovies.map(movie => {
                   const isComingSoon = String(movie.status || '').toLowerCase() === 'coming soon';
-                  const posterUrl = movie.image?.startsWith('http')
-                    ? movie.image
-                    : `/src/images/${movie.type}/${movie.year}/${movie.image}`;
+                  const posterUrl = resolvePosterUrl(movie);
 
                   return (
                     <tr key={movie.id}>

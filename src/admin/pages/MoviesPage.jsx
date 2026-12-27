@@ -9,6 +9,7 @@ import ConfirmationModal from '../components/common/ConfirmationModal';
 import ArrangeMoviesModal from '../components/movies/ArrangeMoviesModal';
 import { showToast } from '../components/common/ToastContainer';
 import { dispatchOptimisticUpdate } from '../services/syncManager';
+import { resolvePosterUrl } from '../../utils/mediaUtils';
 
 export default function MoviesPage({ navigateTo, initialType = '', initialYear = '' }) {
   const [loading, setLoading] = useState(true);
@@ -421,12 +422,7 @@ export default function MoviesPage({ navigateTo, initialType = '', initialYear =
     });
   };
 
-  const getPosterUrl = (movie) => {
-    if (!movie) return '';
-    const img = movie.image || '';
-    if (img.startsWith('http://') || img.startsWith('https://')) return img;
-    return `/src/images/${movie.type}/${movie.year}/${img}`;
-  };
+  const getPosterUrl = (movie) => resolvePosterUrl(movie);
 
   return (
     <AdminLayout

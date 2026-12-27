@@ -2,17 +2,12 @@ import React, { useCallback, useMemo } from 'react';
 import { useApp } from '../AppContext';
 import { isAnimeRecord } from '../utils/animeUtils';
 import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
+import { resolvePosterUrl } from '../utils/mediaUtils';
 import AdvancedVideoPlayer from '../components/player/AdvancedVideoPlayer';
 import './PlayerView.css';
 
 function getMediaImageUrl(parentMovie, itemImage = '') {
-  const img = itemImage || parentMovie?.image || '';
-  if (!img) return '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (parentMovie?.type || '').toLowerCase();
-  const year = parentMovie?.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl(parentMovie, itemImage);
 }
 
 export default function PlayerView({ movieId, episodeId, initialQuality = 'auto', initialTime = 0, rewardGranted = false }) {

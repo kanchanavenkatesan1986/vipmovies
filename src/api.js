@@ -899,6 +899,17 @@ window.getMovieImageUrl = function(movie) {
     if (!movie) return '';
     var img = movie.image || '';
     if (img.startsWith('http://') || img.startsWith('https://')) return img;
+    if (img.startsWith('posters/') || img.startsWith('/posters/')) {
+        var base = 'https://vip-files.ellayaff.workers.dev/media';
+        try {
+            var local = localStorage.getItem('vip_upload_settings');
+            if (local) {
+                var parsed = JSON.parse(local);
+                if (parsed && parsed.mediaBaseUrl) base = String(parsed.mediaBaseUrl).replace(/\/+$/, '');
+            }
+        } catch (e) {}
+        return base + '/' + img.replace(/^\/+/, '');
+    }
     var type = (movie.type || '').toLowerCase();
     var year = movie.year || '';
     if (img && type && year) return './src/images/' + type + '/' + year + '/' + img;

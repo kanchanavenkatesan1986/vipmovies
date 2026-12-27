@@ -8,7 +8,7 @@ import UpNextOverlay from './UpNextOverlay';
 import PlayerErrorOverlay from './PlayerErrorOverlay';
 import PlayerAdBreakOverlay from './PlayerAdBreakOverlay';
 import { adsConfigService } from '../../admin/services/adsConfigService';
-import { resolveMediaUrl } from '../../utils/mediaUtils';
+import { resolveMediaUrl, resolvePosterUrl } from '../../utils/mediaUtils';
 import {
   getAspectRatioStyle,
   mediaSessionEngine,
@@ -1074,7 +1074,7 @@ export default function AdvancedVideoPlayer({
           ref={videoRef}
           className="vip-html5-video"
           src={activeVideoUrl || undefined}
-          poster={movie?.image ? `/src/images/${(movie.type || 'tamil').toLowerCase()}/${movie.year || '2026'}/${movie.image}` : undefined}
+          poster={movie?.image ? resolvePosterUrl(movie) : undefined}
           preload="metadata"
           playsInline
           style={aspectStyle}

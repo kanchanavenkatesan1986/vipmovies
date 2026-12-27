@@ -204,7 +204,19 @@ export const mediaSessionEngine = {
       const img = movie.image || '';
       let posterUrl = img;
       if (img && !img.startsWith('http')) {
-        posterUrl = `${window.location.origin}/src/images/${(movie.type || 'tamil').toLowerCase()}/${movie.year || '2026'}/${img}`;
+        if (img.startsWith('posters/') || img.startsWith('/posters/')) {
+          let mediaBase = 'https://vip-files.ellayaff.workers.dev/media';
+          try {
+            const raw = localStorage.getItem('vip_upload_settings');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed?.mediaBaseUrl) mediaBase = String(parsed.mediaBaseUrl).replace(/\/+$/, '');
+            }
+          } catch {}
+          posterUrl = `${mediaBase}/${img.replace(/^\/+/, '')}`;
+        } else {
+          posterUrl = `${window.location.origin}/src/images/${(movie.type || 'tamil').toLowerCase()}/${movie.year || '2026'}/${img}`;
+        }
       }
 
       navigator.mediaSession.metadata = new window.MediaMetadata({

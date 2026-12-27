@@ -1,32 +1,28 @@
 /**
  * ============================================================================
- * Cloudflare Worker: Production-Ready R2 File Manager + Movie Upload Center
+ * Cloudflare Worker: Unified R2 File Manager, Auto-Uploader & Media CDN
  * ============================================================================
  * 
- * Features:
- *  - 100% Single-File Cloudflare Worker (ES Module syntax)
- *  - Native Cloudflare R2 Multipart Upload streaming (5GB+ files, 50+ batch queue)
- *  - Full R2 Object & Folder Management API:
- *      * /list-objects (Prefix hierarchy, delimiter pagination, cursor-based)
- *      * /object-details (Head metadata, ETags, HTTP metadata)
- *      * /delete-object & /delete-objects (Single & bulk deletion)
- *      * /copy-object & /copy-objects (Server-side stream copy with zero RAM buffering)
- *      * /rename-object & /move-object (Server-side copy + delete pattern)
- *      * /create-folder, /delete-folder & /rename-folder (Prefix-based folder operations)
- *      * /stream-media & /download (HTTP Range 206 Partial Content streaming for video preview)
- *  - Memory-safe stream chunk handling (Zero full-file buffering in Worker memory)
- *  - Strict path sanitization and directory hierarchy validation: {category}/{year}/{movieFolder}/{filename}
- *  - Comprehensive duplicate policies (reject, replace, rename)
- *  - Resumable upload support (/list-parts & /upload-status)
- *  - Configurable Bearer Authentication & Dynamic CORS origin handling
+ * Endpoint Architecture (3 Optimized Bases + Backward-Compatible Root Aliases):
+ *  - USER-SIDE (Public Media CDN & Ads Config - No Auth):
+ *      * GET/HEAD /media/:key, /cdn/:key, /user/media/:key, /:key, /?file=:key
+ *      * GET      /ads-config, /get-ads-config, /user/ads-config
+ *      * GET      /health, /
+ *  - ADMIN (File Manager & Ads Admin - Bearer Auth):
+ *      * POST     /admin/list-objects, /admin/object-details, /admin/put-object
+ *      * POST     /admin/delete-object, /admin/delete-objects
+ *      * POST     /admin/copy-object, /admin/copy-objects, /admin/create-copy-multipart, /admin/copy-part-from-object
+ *      * POST     /admin/rename-object, /admin/move-object
+ *      * POST     /admin/create-folder, /admin/delete-folder, /admin/rename-folder
+ *      * POST     /admin/update-ads-config
+ *      * GET/HEAD /admin/stream-media, /admin/download
+ *  - AUTO-UPLOADER (Multipart Upload & URL Import - Bearer Auth):
+ *      * POST     /uploader/create-upload, /uploader/upload-part, /uploader/complete-upload
+ *      * POST     /uploader/list-parts, /uploader/upload-status, /uploader/abort-upload, /uploader/cleanup-upload
+ *      * POST     /uploader/upload-from-url, /uploader/create-folder, /uploader/list-objects, /uploader/object-details
+ *      * GET/POST /uploader/probe-url
  * 
- * Required R2 Binding in wrangler.toml:
- *  [[r2_buckets]]
- *  binding = "MY_BUCKET"
- *  bucket_name = "<YOUR_R2_BUCKET_NAME>"
- * 
- * Required Secret:
- *  UPLOAD_API_TOKEN = "<YOUR_SECURE_TOKEN>" (Falls back to VIP_SECURE_TOKEN_2026 if unset)
+ * Supports both R2 bindings (`MY_BUCKET` or `TVK_MOVIES`) in wrangler.toml.
  * ============================================================================
  */
 
@@ -225,6 +221,40 @@ const CONFIG = {
 // 2. HELPER UTILITIES & IN-MEMORY METADATA CACHE
 // ==========================================
 
+const DEFAULT_STREAM_CHUNK_BYTES = 20 * 1024 * 1024; // 20 MB per open-ended video stream chunk
+
+const STREAMABLE_EXTENSIONS = new Set([
+  "mp4", "mkv", "webm", "mov", "m4v", "avi", "ts", "flv", "wmv", "3gp", "m2ts", "vob", "ogv", "mpg", "mpeg",
+  "mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "wma",
+  "srt", "vtt", "sub", "ass", "ssa",
+  "jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico", "avif"
+]);
+
+function getBucket(env) {
+  return (env && (env.MY_BUCKET || env.TVK_MOVIES)) || null;
+}
+
+function isStreamableMedia(filename) {
+  if (!filename) return false;
+  const ext = filename.split(".").pop().toLowerCase();
+  return STREAMABLE_EXTENSIONS.has(ext);
+}
+
+function buildContentDisposition(filename, isDownload) {
+  const dispositionType = isDownload ? "attachment" : "inline";
+  const safeAscii = filename.replace(/"/g, '\\"');
+  const safeUtf8 = encodeURIComponent(filename)
+    .replace(/['()]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())
+    .replace(/\*/g, "%2A");
+  return `${dispositionType}; filename="${safeAscii}"; filename*=UTF-8''${safeUtf8}`;
+}
+
+function applyMediaSecurityHeaders(headers) {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("X-Frame-Options", "DENY");
+}
+
 // Global in-memory metadata cache for R2 objects (reduces Class B HeadObject calls)
 const WORKER_METADATA_CACHE = new Map();
 const WORKER_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes TTL
@@ -346,8 +376,8 @@ function getCorsHeaders(request) {
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, HEAD",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, Range",
-    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With, Range, If-None-Match, If-Modified-Since",
+    "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges, ETag, Last-Modified, Cache-Control",
     "Access-Control-Max-Age": "86400"
   };
 }
@@ -683,12 +713,49 @@ function formatBytes(bytes) {
 async function handleHealth(request) {
   return jsonResponse({
     status: "ok",
-    service: "vipmovies-r2-file-manager",
+    service: "vipmovies-unified-r2-worker",
     timestamp: new Date().toISOString(),
-    version: "2.0.0",
+    version: "3.0.0",
+    endpoints: {
+      user: {
+        media: "/media/:key (or /:key, /cdn/:key, /?file=:key)",
+        adsConfig: "/user/ads-config (or /ads-config)",
+        storageConfig: "/user/storage-config"
+      },
+      admin: {
+        base: "/admin/*",
+        streamPreview: "/admin/stream-media",
+        download: "/admin/download",
+        storageConfig: "/admin/storage-config"
+      },
+      uploader: {
+        base: "/uploader/*",
+        multipart: ["/uploader/create-upload", "/uploader/upload-part", "/uploader/complete-upload", "/uploader/abort-upload"],
+        urlImport: ["/uploader/probe-url", "/uploader/upload-from-url"]
+      }
+    },
     allowedCategories: CONFIG.allowedCategories,
     allowedExtensions: CONFIG.allowedExtensions,
     maxFileSizeGB: CONFIG.maxFileSizeGB
+  }, 200, {}, request);
+}
+
+/**
+ * GET / (Info response when no ?file or ?key query is provided)
+ */
+async function handleRootInfo(request) {
+  const origin = new URL(request.url).origin;
+  return jsonResponse({
+    status: "active",
+    service: "VIP Movies Unified R2 File Manager, Auto-Uploader & Media CDN",
+    version: "3.0.0",
+    bases: {
+      userMedia: `${origin}/media`,
+      adminApi: `${origin}/admin`,
+      uploaderApi: `${origin}/uploader`
+    },
+    usage: `${origin}/media/:category/:year/:movie/:filename.mp4`,
+    example: `${origin}/media/tamil/2026/jailer-2/Jailer_2_2026_HQ_PreDVD_1080p_HD.mp4`
   }, 200, {}, request);
 }
 
@@ -1440,29 +1507,25 @@ async function handleRenameFolder(request, env) {
 }
 
 /**
- * GET /stream-media & GET /download
- * HTTP Range streaming with 206 Partial Content
+ * Shared R2 Media Streaming & Download Handler (used by both Admin & Public User CDN routes)
  */
-async function handleStreamMedia(request, env) {
-  const url = new URL(request.url);
-  let key = url.searchParams.get("key");
-  const isDownload = url.pathname.includes("/download") || url.searchParams.get("download") === "1" || url.searchParams.get("dl") === "1";
-
-  if (!key) {
-    return jsonResponse({ success: false, error: "Invalid or missing key query parameter", code: "INVALID_KEY" }, 400, {}, request);
-  }
-
-  // Clean leading slashes
-  key = key.replace(/^\/+/, "");
-
-  if (!validateObjectKey(key)) {
-    return jsonResponse({ success: false, error: "Invalid object key", code: "INVALID_KEY" }, 400, {}, request);
-  }
-
-  const filename = key.split("/").pop() || key;
+async function serveR2Media(request, env, { key, filename, isDownload, publicCdn = false }) {
   const ifNoneMatch = request.headers.get("If-None-Match");
   const ifModifiedSince = request.headers.get("If-Modified-Since");
   const rangeHeader = request.headers.get("Range");
+  const parsedRange = parseRangeHeader(rangeHeader);
+
+  const errorOut = (msg, status, code, extraHeaders = {}) => {
+    if (publicCdn) {
+      const headers = new Headers({
+        "Content-Type": "application/json; charset=utf-8",
+        ...getCorsHeaders(request),
+        ...extraHeaders
+      });
+      return new Response(JSON.stringify({ error: msg }), { status, headers });
+    }
+    return jsonResponse({ success: false, error: msg, code }, status, extraHeaders, request);
+  };
 
   // Check in-memory metadata cache for fast HEAD & 304 responses
   const cachedMeta = getCachedWorkerMetadata(key);
@@ -1485,17 +1548,17 @@ async function handleStreamMedia(request, env) {
   if (request.method === "HEAD") {
     let headObj = cachedMeta;
     if (!headObj) {
-      headObj = await env.MY_BUCKET.head(key);
-      if (!headObj) {
-        return jsonResponse({ success: false, error: `Object '${key}' not found`, code: "NOT_FOUND" }, 404, {}, request);
+      const rawHead = await env.MY_BUCKET.head(key);
+      if (!rawHead) {
+        return errorOut(publicCdn ? "File not found" : `Object '${key}' not found`, 404, "NOT_FOUND");
       }
-      const sEtag = headObj.httpEtag || headObj.etag;
+      const sEtag = rawHead.httpEtag || (rawHead.etag ? `"${rawHead.etag}"` : null);
       headObj = {
-        size: headObj.size,
+        size: rawHead.size,
         etag: sEtag,
-        uploaded: headObj.uploaded,
-        httpMetadata: headObj.httpMetadata || {},
-        contentType: headObj.httpMetadata?.contentType || resolveContentType(filename)
+        uploaded: rawHead.uploaded,
+        httpMetadata: rawHead.httpMetadata || {},
+        contentType: rawHead.httpMetadata?.contentType || resolveContentType(filename)
       };
       setCachedWorkerMetadata(key, headObj);
     }
@@ -1512,30 +1575,25 @@ async function handleStreamMedia(request, env) {
     }
 
     const headers = new Headers(getCorsHeaders(request));
+    applyMediaSecurityHeaders(headers);
     headers.set("Content-Type", isDownload ? "application/octet-stream" : (headObj.contentType || resolveContentType(filename)));
     headers.set("Accept-Ranges", "bytes");
     headers.set("Vary", "Range");
     if (headObj.etag) headers.set("ETag", headObj.etag);
     if (headObj.uploaded) headers.set("Last-Modified", new Date(headObj.uploaded).toUTCString());
     headers.set("Cache-Control", isDownload ? "public, max-age=86400" : "public, max-age=604800, stale-while-revalidate=86400");
-    if (isDownload) {
-      headers.set("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`);
-    } else {
-      headers.set("Content-Disposition", `inline; filename="${encodeURIComponent(filename)}"`);
-    }
+    headers.set("Content-Disposition", buildContentDisposition(filename, isDownload));
 
-    if (rangeHeader) {
-      const parsedRange = parseRangeHeader(rangeHeader);
-      if (parsedRange) {
-        const resolved = resolveRange(parsedRange, headObj.size);
-        if (resolved.unsatisfied) {
-          headers.set("Content-Range", `bytes */${headObj.size}`);
-          return new Response(null, { status: 416, headers });
-        }
-        headers.set("Content-Range", `bytes ${resolved.start}-${resolved.end}/${headObj.size}`);
-        headers.set("Content-Length", resolved.length.toString());
-        return new Response(null, { status: 206, headers });
+    if (parsedRange) {
+      const resolved = resolveRange(parsedRange, headObj.size);
+      if (resolved.unsatisfied) {
+        return errorOut("Requested range not satisfiable", 416, "RANGE_NOT_SATISFIABLE", {
+          "Content-Range": `bytes */${headObj.size}`
+        });
       }
+      headers.set("Content-Range", `bytes ${resolved.start}-${resolved.end}/${headObj.size}`);
+      headers.set("Content-Length", resolved.length.toString());
+      return new Response(null, { status: 206, headers });
     }
 
     headers.set("Content-Length", headObj.size.toString());
@@ -1546,7 +1604,6 @@ async function handleStreamMedia(request, env) {
   try {
     const getOptions = {};
     if (rangeHeader) {
-      const parsedRange = parseRangeHeader(rangeHeader);
       if (parsedRange) {
         if (parsedRange.isSuffix) {
           getOptions.range = { suffix: parsedRange.end };
@@ -1556,25 +1613,30 @@ async function handleStreamMedia(request, env) {
             length: parsedRange.end - parsedRange.start + 1
           };
         } else {
-          // Open-ended range: Range: bytes=start-
-          // For streaming playback, bound the chunk to 20 MB to prevent multi-GB stream churn
-          if (!isDownload) {
-            getOptions.range = {
-              offset: parsedRange.start,
-              length: 20 * 1024 * 1024
-            };
-          } else {
-            getOptions.range = { offset: parsedRange.start };
-          }
+          // Open-ended range: bound streaming chunks to 20 MB; allow full stream for downloads
+          getOptions.range = !isDownload
+            ? { offset: parsedRange.start, length: DEFAULT_STREAM_CHUNK_BYTES }
+            : { offset: parsedRange.start };
         }
       } else {
         getOptions.range = request.headers;
       }
     }
 
-    const object = await env.MY_BUCKET.get(key, getOptions);
+    let object = null;
+    try {
+      object = await env.MY_BUCKET.get(key, getOptions);
+    } catch (rangeErr) {
+      if (cachedMeta) {
+        return errorOut("Requested range not satisfiable", 416, "RANGE_NOT_SATISFIABLE", {
+          "Content-Range": `bytes */${cachedMeta.size}`
+        });
+      }
+      throw rangeErr;
+    }
+
     if (!object) {
-      return jsonResponse({ success: false, error: `Object '${key}' not found`, code: "NOT_FOUND" }, 404, {}, request);
+      return errorOut(publicCdn ? "File not found" : `Object '${key}' not found`, 404, "NOT_FOUND");
     }
 
     let contentType = object.httpMetadata?.contentType;
@@ -1582,7 +1644,7 @@ async function handleStreamMedia(request, env) {
       contentType = resolveContentType(filename);
     }
 
-    const sEtag = object.httpEtag || object.etag;
+    const sEtag = object.httpEtag || (object.etag ? `"${object.etag}"` : null);
 
     // Cache metadata in memory
     setCachedWorkerMetadata(key, {
@@ -1602,50 +1664,139 @@ async function handleStreamMedia(request, env) {
       h304.set("Accept-Ranges", "bytes");
       h304.set("Vary", "Range");
       h304.set("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
-      if (object.uploaded) h304.set("Last-Modified", object.uploaded.toUTCString());
+      if (object.uploaded) h304.set("Last-Modified", new Date(object.uploaded).toUTCString());
       return new Response(null, { status: 304, headers: h304 });
+    }
+
+    let resolvedRange = null;
+    if (object.range) {
+      resolvedRange = {
+        start: object.range.offset,
+        end: object.range.offset + object.range.length - 1,
+        length: object.range.length
+      };
+    } else if (parsedRange) {
+      resolvedRange = resolveRange(parsedRange, object.size);
+      if (resolvedRange.unsatisfied) {
+        if (object.body) await object.body.cancel();
+        return errorOut("Requested range not satisfiable", 416, "RANGE_NOT_SATISFIABLE", {
+          "Content-Range": `bytes */${object.size}`
+        });
+      }
     }
 
     const headers = new Headers();
     object.writeHttpMetadata(headers);
-    headers.set("Content-Type", isDownload ? "application/octet-stream" : contentType);
-    headers.set("Accept-Ranges", "bytes");
-    headers.set("Vary", "Range");
-    if (sEtag) headers.set("ETag", sEtag);
-    if (object.uploaded) headers.set("Last-Modified", object.uploaded.toUTCString());
-    headers.set("Cache-Control", isDownload ? "public, max-age=86400" : "public, max-age=604800, stale-while-revalidate=86400");
-
-    if (object.range) {
-      const start = object.range.offset;
-      const end = object.range.offset + object.range.length - 1;
-      const total = object.size;
-      headers.set("Content-Range", `bytes ${start}-${end}/${total}`);
-      headers.set("Content-Length", object.range.length.toString());
-    } else {
-      headers.set("Content-Length", object.size.toString());
-    }
-
     const cors = getCorsHeaders(request);
     for (const [k, v] of Object.entries(cors)) {
       headers.set(k, v);
     }
-
-    if (isDownload) {
-      headers.set("Content-Disposition", `attachment; filename="${encodeURIComponent(filename)}"`);
-    } else {
-      headers.set("Content-Disposition", `inline; filename="${encodeURIComponent(filename)}"`);
+    applyMediaSecurityHeaders(headers);
+    headers.set("Content-Type", isDownload ? "application/octet-stream" : contentType);
+    headers.set("Accept-Ranges", "bytes");
+    headers.set("Vary", "Range");
+    if (sEtag) headers.set("ETag", sEtag);
+    if (object.uploaded) headers.set("Last-Modified", new Date(object.uploaded).toUTCString());
+    headers.set("Cache-Control", isDownload ? "public, max-age=86400" : "public, max-age=604800, stale-while-revalidate=86400");
+    if (object.httpMetadata?.contentEncoding) {
+      headers.set("Content-Encoding", object.httpMetadata.contentEncoding);
+    }
+    if (object.httpMetadata?.contentLanguage) {
+      headers.set("Content-Language", object.httpMetadata.contentLanguage);
     }
 
-    const status = object.range ? 206 : 200;
-    return new Response(object.body, {
+    if (resolvedRange) {
+      headers.set("Content-Range", `bytes ${resolvedRange.start}-${resolvedRange.end}/${object.size}`);
+      headers.set("Content-Length", resolvedRange.length.toString());
+    } else {
+      headers.set("Content-Length", object.size.toString());
+    }
+
+    headers.set("Content-Disposition", buildContentDisposition(filename, isDownload));
+
+    const status = resolvedRange ? 206 : 200;
+    return new Response(object.body || null, {
       status,
       headers
     });
   } catch (err) {
     console.error(`[STREAM_MEDIA] Error streaming ${key}:`, err);
-    return jsonResponse({ success: false, error: err.message, code: "STREAM_ERROR" }, 500, {}, request);
+    return errorOut(publicCdn ? `Internal Server Error: ${err.message}` : err.message, 500, "STREAM_ERROR");
   }
 }
+
+/**
+ * Authenticated Admin/Preview Handler: GET /admin/stream-media, /admin/download, /stream-media, /download
+ */
+async function handleStreamMedia(request, env) {
+  const url = new URL(request.url);
+  let key = url.searchParams.get("key");
+  const isDownload = url.pathname.includes("/download") || url.searchParams.get("download") === "1" || url.searchParams.get("dl") === "1";
+
+  if (!key) {
+    return jsonResponse({ success: false, error: "Invalid or missing key query parameter", code: "INVALID_KEY" }, 400, {}, request);
+  }
+
+  key = key.replace(/^\/+/, "");
+  if (!validateObjectKey(key)) {
+    return jsonResponse({ success: false, error: "Invalid object key", code: "INVALID_KEY" }, 400, {}, request);
+  }
+
+  const nameParam = url.searchParams.get("name");
+  const filename = (nameParam ? nameParam.trim() : key.split("/").pop() || key) || "video.mp4";
+  return serveR2Media(request, env, { key, filename, isDownload, publicCdn: false });
+}
+
+/**
+ * Public User-Side CDN Stream & Download Handler (merged from api-download):
+ * Supports GET/HEAD /media/{key}, /cdn/{key}, /user/media/{key}, /{key}, /?file={key}, /?key={key}
+ */
+async function handlePublicCdnMedia(request, env, rawKeyOverride = null) {
+  const url = new URL(request.url);
+  let fileParam = rawKeyOverride !== null
+    ? rawKeyOverride
+    : (url.searchParams.get("file") || url.searchParams.get("key"));
+
+  if (!fileParam) {
+    const rawPath = url.pathname.replace(/^\/+/, "");
+    if (rawPath) {
+      try {
+        fileParam = decodeURIComponent(rawPath);
+      } catch {
+        fileParam = rawPath;
+      }
+    }
+  }
+
+  const key = (fileParam || "").trim().replace(/^\/+/, "");
+  if (!key || !validateObjectKey(key)) {
+    return new Response(JSON.stringify({ error: "Invalid or missing file path" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json; charset=utf-8", ...getCorsHeaders(request) }
+    });
+  }
+
+  const nameParam = url.searchParams.get("name");
+  const filename = (nameParam ? nameParam.trim() : key.split("/").pop() || key) || "video.mp4";
+
+  const downloadParam = url.searchParams.get("download") || url.searchParams.get("dl");
+  const streamParam = url.searchParams.get("stream") || url.searchParams.get("play");
+
+  let isDownload = false;
+  if (downloadParam === "1" || downloadParam === "true") {
+    isDownload = true;
+  } else if (downloadParam === "0" || streamParam === "1" || streamParam === "true") {
+    isDownload = false;
+  } else {
+    isDownload = !isStreamableMedia(filename);
+  }
+
+  return serveR2Media(request, env, { key, filename, isDownload, publicCdn: true });
+}
+
+
+
+
 
 // ==========================================
 // 4. MULTIPART UPLOAD ROUTE HANDLERS
@@ -2104,6 +2255,67 @@ async function handlePutObject(request, env) {
 }
 
 /**
+ * POST /put-binary?key=...
+ * Direct binary upload for small assets (posters, thumbnails, JSON <= 15 MB)
+ */
+async function handlePutBinary(request, env) {
+  const url = new URL(request.url);
+  const rawKey = url.searchParams.get("key") || request.headers.get("X-Upload-Key") || "";
+  const key = rawKey.trim().replace(/^\/+/, "");
+
+  if (!key || !validateObjectKey(key)) {
+    return jsonResponse({ success: false, error: "Invalid or missing object key", code: "INVALID_KEY" }, 400, {}, request);
+  }
+
+  const filename = key.split("/").pop() || key;
+  const extMatch = filename.match(/\.[0-9a-z]+$/i);
+  const ext = extMatch ? extMatch[0].toLowerCase() : "";
+  if (!ext || !CONFIG.allowedExtensions.includes(ext)) {
+    return jsonResponse({
+      success: false,
+      error: `Extension '${ext || "none"}' is not allowed`,
+      code: "INVALID_EXTENSION"
+    }, 400, {}, request);
+  }
+
+  const maxSmallBytes = 15 * 1024 * 1024;
+  const clHeader = request.headers.get("Content-Length");
+  if (clHeader && Number(clHeader) > maxSmallBytes) {
+    return jsonResponse({ success: false, error: "Payload exceeds 15 MB limit for /put-binary", code: "FILE_TOO_LARGE" }, 413, {}, request);
+  }
+
+  try {
+    const buffer = await request.arrayBuffer();
+    if (!buffer || buffer.byteLength === 0) {
+      return jsonResponse({ success: false, error: "Empty request body", code: "EMPTY_BODY" }, 400, {}, request);
+    }
+    if (buffer.byteLength > maxSmallBytes) {
+      return jsonResponse({ success: false, error: "Payload exceeds 15 MB limit for /put-binary", code: "FILE_TOO_LARGE" }, 413, {}, request);
+    }
+
+    const contentType = resolveContentType(filename, request.headers.get("Content-Type"));
+    const r2Object = await env.MY_BUCKET.put(key, buffer, {
+      httpMetadata: {
+        contentType,
+        contentDisposition: `inline; filename="${encodeURIComponent(filename)}"`
+      }
+    });
+    invalidateWorkerMetadata(key);
+
+    return jsonResponse({
+      success: true,
+      key,
+      size: r2Object?.size || buffer.byteLength,
+      contentType,
+      etag: r2Object?.httpEtag || r2Object?.etag || null
+    }, 200, {}, request);
+  } catch (err) {
+    console.error(`[PUT_BINARY] Failed saving ${key}:`, err);
+    return jsonResponse({ success: false, error: err.message, code: "PUT_BINARY_FAILED" }, 500, {}, request);
+  }
+}
+
+/**
  * POST /probe-url & GET /probe-url
  * Probes a remote URL using HEAD/GET to extract real filename, content-length, MIME type and format
  */
@@ -2414,6 +2626,7 @@ async function handleUploadFromUrl(request, env, ctx) {
             importedAt: new Date().toISOString()
           }
         });
+        invalidateWorkerMetadata(finalKey);
 
         const finalSize = r2Object.size || loadedBytes || parsedLength || 0;
         await writer.write(encoder.encode(`data: ${JSON.stringify({
@@ -2466,6 +2679,7 @@ async function handleUploadFromUrl(request, env, ctx) {
         importedAt: new Date().toISOString()
       }
     });
+    invalidateWorkerMetadata(finalKey);
 
     const finalSize = r2Object.size || parsedLength || 0;
 
@@ -2633,8 +2847,134 @@ async function handleUpdateAdsConfig(request, env) {
   }
 }
 
+// ==========================================
+// 4i. UNIFIED STORAGE CONFIGURATION SYNC
+// ==========================================
+const STORAGE_CONFIG_KEY = "system/storage_config.json";
+
+async function handleGetStorageConfig(request, env) {
+  const origin = new URL(request.url).origin;
+  const fallback = {
+    workerBaseUrl: origin,
+    mediaBaseUrl: `${origin}/media`,
+    customMediaOverride: false,
+    urlMode: "path",
+    updatedAt: new Date().toISOString()
+  };
+
+  try {
+    if (env && env.MY_BUCKET) {
+      const obj = await env.MY_BUCKET.get(STORAGE_CONFIG_KEY);
+      if (obj) {
+        const parsed = JSON.parse(await obj.text());
+        return jsonResponse({
+          success: true,
+          data: { ...fallback, ...parsed },
+          source: "r2"
+        }, 200, {}, request);
+      }
+    }
+  } catch (err) {
+    console.warn("[STORAGE_CONFIG_GET_WARN]", err.message);
+  }
+
+  return jsonResponse({
+    success: true,
+    data: fallback,
+    source: "default"
+  }, 200, {}, request);
+}
+
+async function handleUpdateStorageConfig(request, env) {
+  try {
+    const body = await request.json();
+    if (!body || typeof body !== "object") {
+      return jsonResponse({ success: false, error: "Invalid JSON body", code: "INVALID_JSON" }, 400, {}, request);
+    }
+
+    const origin = new URL(request.url).origin;
+    const workerBaseUrl = String(body.workerBaseUrl || origin).trim().replace(/\/+$/, "");
+    const customMediaOverride = Boolean(body.customMediaOverride);
+    const mediaBaseUrl = customMediaOverride && body.mediaBaseUrl
+      ? String(body.mediaBaseUrl).trim().replace(/\/+$/, "")
+      : `${workerBaseUrl}/media`;
+    const urlMode = body.urlMode === "cdn" ? "cdn" : "path";
+
+    const updated = {
+      workerBaseUrl,
+      mediaBaseUrl,
+      customMediaOverride,
+      urlMode,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (env && env.MY_BUCKET) {
+      await env.MY_BUCKET.put(STORAGE_CONFIG_KEY, JSON.stringify(updated, null, 2), {
+        httpMetadata: { contentType: "application/json" }
+      });
+    }
+
+    return jsonResponse({
+      success: true,
+      message: "Unified storage configuration saved to R2",
+      data: updated
+    }, 200, {}, request);
+  } catch (err) {
+    return jsonResponse({
+      success: false,
+      error: err.message
+    }, 500, {}, request);
+  }
+}
+
 // 5. MAIN ROUTER / WORKER FETCH HANDLER
 // ==========================================
+const ADMIN_POST_ROUTES = {
+  "/list-objects": handleListObjects,
+  "/object-details": handleObjectDetails,
+  "/delete-object": handleDeleteObject,
+  "/delete-objects": handleDeleteObjects,
+  "/copy-object": handleCopyObject,
+  "/copy-objects": handleCopyObjects,
+  "/create-copy-multipart": handleCreateCopyMultipart,
+  "/copy-part-from-object": handleCopyPartFromObject,
+  "/rename-object": handleRenameObject,
+  "/move-object": handleMoveObject,
+  "/create-folder": handleCreateFolder,
+  "/delete-folder": handleDeleteFolder,
+  "/rename-folder": handleRenameFolder,
+  "/put-object": handlePutObject,
+  "/put-binary": handlePutBinary,
+  "/update-ads-config": handleUpdateAdsConfig,
+  "/storage-config": handleUpdateStorageConfig,
+  "/complete-upload": handleCompleteUpload,
+  "/abort-upload": handleAbortUpload,
+  "/upload-from-url": handleUploadFromUrl,
+  "/probe-url": handleProbeUrl
+};
+
+const UPLOADER_POST_ROUTES = {
+  "/create-upload": handleCreateUpload,
+  "/upload-part": handleUploadPart,
+  "/complete-upload": handleCompleteUpload,
+  "/list-parts": handleListParts,
+  "/upload-status": handleUploadStatus,
+  "/abort-upload": handleAbortUpload,
+  "/cleanup-upload": handleAbortUpload,
+  "/upload-from-url": handleUploadFromUrl,
+  "/probe-url": handleProbeUrl,
+  "/create-folder": handleCreateFolder,
+  "/list-objects": handleListObjects,
+  "/object-details": handleObjectDetails,
+  "/put-object": handlePutObject,
+  "/put-binary": handlePutBinary
+};
+
+const ALL_POST_ROUTES = {
+  ...ADMIN_POST_ROUTES,
+  ...UPLOADER_POST_ROUTES
+};
+
 export default {
   async fetch(request, env, ctx) {
     // 1. Handle CORS Preflight
@@ -2645,101 +2985,144 @@ export default {
       });
     }
 
-    // 2. Verify R2 Binding exists
-    if (!env || !env.MY_BUCKET) {
-      console.error("[CRITICAL] R2 Bucket binding 'MY_BUCKET' is missing!");
+    // 2. Verify R2 Binding exists (supports both MY_BUCKET and TVK_MOVIES)
+    const bucket = getBucket(env);
+    if (!bucket) {
+      console.error("[CRITICAL] R2 Bucket binding 'MY_BUCKET' / 'TVK_MOVIES' is missing!");
       return jsonResponse({
         success: false,
-        error: "R2 Bucket binding 'MY_BUCKET' is not configured on this Worker",
+        error: "R2 Bucket binding 'MY_BUCKET' (or 'TVK_MOVIES') is not configured on this Worker",
         code: "MISSING_R2_BINDING"
       }, 500, {}, request);
     }
+    const resolvedEnv = env.MY_BUCKET ? env : { ...env, MY_BUCKET: bucket };
 
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
-    // 3. Public Health Route
+    // ---------------------------------------------------------
+    // A. PUBLIC USER-SIDE ROUTES (NO AUTH REQUIRED)
+    // ---------------------------------------------------------
+
+    // Health check
     if (request.method === "GET" && path === "/health") {
       return handleHealth(request);
     }
 
-    // 3b. Public Player Ads Config Route
-    if (request.method === "GET" && (path === "/ads-config" || path === "/get-ads-config")) {
-      return handleGetAdsConfig(request, env);
+    // Public Player Ads Config
+    if (request.method === "GET" && (path === "/ads-config" || path === "/get-ads-config" || path === "/user/ads-config")) {
+      return handleGetAdsConfig(request, resolvedEnv);
     }
 
-    // 4. Media Streaming / Download Routes (GET & HEAD)
-    if ((request.method === "GET" || request.method === "HEAD") && (path === "/stream-media" || path === "/download")) {
-      if (!authenticate(request, env)) {
-        return jsonResponse({ success: false, error: "Unauthorized", code: "UNAUTHORIZED" }, 401, {}, request);
+    // Public Unified Storage Config
+    if (request.method === "GET" && (path === "/storage-config" || path === "/user/storage-config")) {
+      return handleGetStorageConfig(request, resolvedEnv);
+    }
+
+    // Root route: serve ?file= / ?key= media if provided, otherwise service info JSON
+    if ((request.method === "GET" || request.method === "HEAD") && path === "/") {
+      if (url.searchParams.get("file") || url.searchParams.get("key")) {
+        return handlePublicCdnMedia(request, resolvedEnv);
       }
-      return handleStreamMedia(request, env);
+      return request.method === "HEAD"
+        ? new Response(null, { status: 200, headers: getCorsHeaders(request) })
+        : handleRootInfo(request);
     }
 
-    // 4b. GET /probe-url
-    if (request.method === "GET" && path === "/probe-url") {
-      if (!authenticate(request, env)) {
-        return jsonResponse({ success: false, error: "Unauthorized", code: "UNAUTHORIZED" }, 401, {}, request);
+    // Explicit User-Side Media CDN prefixes: /media/*, /cdn/*, /user/media/*
+    if (request.method === "GET" || request.method === "HEAD") {
+      const mediaPrefixMatch = path.match(/^\/(?:media|cdn|user\/media)\/(.+)$/);
+      if (mediaPrefixMatch) {
+        let decodedKey = mediaPrefixMatch[1];
+        try {
+          decodedKey = decodeURIComponent(decodedKey);
+        } catch {}
+        return handlePublicCdnMedia(request, resolvedEnv, decodedKey);
       }
-      return handleProbeUrl(request, env);
     }
 
-    // 5. POST Dispatch Routes Table
-    const postRoutes = {
-      // Multipart Uploader
-      "/create-upload": handleCreateUpload,
-      "/upload-part": handleUploadPart,
-      "/complete-upload": handleCompleteUpload,
-      "/list-parts": handleListParts,
-      "/upload-status": handleUploadStatus,
-      "/abort-upload": handleAbortUpload,
-      "/cleanup-upload": handleAbortUpload,
+    // ---------------------------------------------------------
+    // B. AUTHENTICATED ADMIN & AUTO-UPLOADER GET/HEAD ROUTES
+    // ---------------------------------------------------------
+    if (request.method === "GET" || request.method === "HEAD") {
+      if (path === "/stream-media" || path === "/download" || path === "/admin/stream-media" || path === "/admin/download" || path === "/uploader/stream-media") {
+        if (!authenticate(request, resolvedEnv)) {
+          return jsonResponse({ success: false, error: "Unauthorized", code: "UNAUTHORIZED" }, 401, {}, request);
+        }
+        return handleStreamMedia(request, resolvedEnv);
+      }
 
-      // Direct URL Import & Probe
-      "/upload-from-url": handleUploadFromUrl,
-      "/probe-url": handleProbeUrl,
+      if (path === "/probe-url" || path === "/uploader/probe-url" || path === "/admin/probe-url") {
+        if (!authenticate(request, resolvedEnv)) {
+          return jsonResponse({ success: false, error: "Unauthorized", code: "UNAUTHORIZED" }, 401, {}, request);
+        }
+        return handleProbeUrl(request, resolvedEnv);
+      }
 
-      // File & Folder Management
-      "/list-objects": handleListObjects,
-      "/object-details": handleObjectDetails,
-      "/delete-object": handleDeleteObject,
-      "/delete-objects": handleDeleteObjects,
-      "/copy-object": handleCopyObject,
-      "/copy-objects": handleCopyObjects,
-      "/create-copy-multipart": handleCreateCopyMultipart,
-      "/copy-part-from-object": handleCopyPartFromObject,
-      "/rename-object": handleRenameObject,
-      "/move-object": handleMoveObject,
-      "/create-folder": handleCreateFolder,
-      "/delete-folder": handleDeleteFolder,
-      "/rename-folder": handleRenameFolder,
-      "/put-object": handlePutObject,
-      "/update-ads-config": handleUpdateAdsConfig
-    };
-
-    if (request.method === "POST" && postRoutes[path]) {
-      // Authentication check
-      if (!authenticate(request, env)) {
+      // Prevent reserved API prefixes/routes from falling through to R2 object lookup on GET/HEAD
+      if (path === "/admin" || path.startsWith("/admin/") || path === "/uploader" || path.startsWith("/uploader/") || ALL_POST_ROUTES[path]) {
         return jsonResponse({
           success: false,
-          error: "Unauthorized: Invalid or missing Bearer token",
-          code: "UNAUTHORIZED"
-        }, 401, {}, request);
+          error: `Method '${request.method}' not allowed for '${path}'`,
+          code: "METHOD_NOT_ALLOWED"
+        }, 405, { Allow: "POST, OPTIONS" }, request);
       }
 
-      try {
-        return await postRoutes[path](request, env, ctx);
-      } catch (err) {
-        console.error(`[UNHANDLED_EXCEPTION] Unhandled error at ${path}:`, err);
-        return jsonResponse({
-          success: false,
-          error: `Internal server error: ${err.message}`,
-          code: "INTERNAL_SERVER_ERROR"
-        }, 500, {}, request);
+      // Skip browser noise paths without hitting R2
+      if (path === "/favicon.ico" || path === "/robots.txt") {
+        return new Response(null, { status: 404, headers: getCorsHeaders(request) });
+      }
+
+      // Direct path User-Side CDN fallback: GET/HEAD /{category}/{year}/{movie}/{filename}
+      return handlePublicCdnMedia(request, resolvedEnv);
+    }
+
+    // ---------------------------------------------------------
+    // C. AUTHENTICATED ADMIN & AUTO-UPLOADER POST ROUTES
+    // ---------------------------------------------------------
+    if (request.method === "POST") {
+      let handler = null;
+      if (path.startsWith("/admin/")) {
+        const subPath = path.slice("/admin".length);
+        handler = ADMIN_POST_ROUTES[subPath] || null;
+      } else if (path.startsWith("/uploader/")) {
+        const subPath = path.slice("/uploader".length);
+        handler = UPLOADER_POST_ROUTES[subPath] || null;
+      } else {
+        handler = ALL_POST_ROUTES[path] || null;
+      }
+
+      if (handler) {
+        if (!authenticate(request, resolvedEnv)) {
+          return jsonResponse({
+            success: false,
+            error: "Unauthorized: Invalid or missing Bearer token",
+            code: "UNAUTHORIZED"
+          }, 401, {}, request);
+        }
+
+        try {
+          return await handler(request, resolvedEnv, ctx);
+        } catch (err) {
+          console.error(`[UNHANDLED_EXCEPTION] Unhandled error at ${path}:`, err);
+          return jsonResponse({
+            success: false,
+            error: `Internal server error: ${err.message}`,
+            code: "INTERNAL_SERVER_ERROR"
+          }, 500, {}, request);
+        }
       }
     }
 
-    // Fallback 404 Route
+    // Fallback 404 / 405
+    if (request.method !== "GET" && request.method !== "HEAD" && request.method !== "POST") {
+      return jsonResponse({
+        success: false,
+        error: `Method '${request.method}' not allowed`,
+        code: "METHOD_NOT_ALLOWED"
+      }, 405, {}, request);
+    }
+
     return jsonResponse({
       success: false,
       error: `Endpoint '${path}' with method '${request.method}' not found`,

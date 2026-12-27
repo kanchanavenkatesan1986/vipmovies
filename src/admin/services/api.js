@@ -1,10 +1,11 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api-movies.akatsuki-pvt-ltd.workers.dev';
+import { getStorageConfig } from '../../utils/storageConfig';
 
 // Map for in-flight concurrent GET request deduplication
 const inFlightGets = new Map();
 
 async function executeRequest(endpoint, options, method) {
-  let url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
+  const apiBaseUrl = getStorageConfig().apiBaseUrl;
+  let url = `${apiBaseUrl}${endpoint.startsWith('/') ? endpoint : '/' + endpoint}`;
 
   // For GET requests in admin: append _t timestamp for bypass if needed
   if (method === 'GET') {

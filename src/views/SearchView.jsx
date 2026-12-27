@@ -2,15 +2,10 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../AppContext';
 import { isAnimeRecord, parseEpisodesList } from '../utils/animeUtils';
 import { getPremiereScheduleInfo } from '../utils/comingSoonUtils';
+import { resolvePosterUrl } from '../utils/mediaUtils';
 
 function getImageUrl(movie) {
-  if (!movie) return '';
-  const img = movie.image || '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (movie.type || '').toLowerCase();
-  const year = movie.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl(movie);
 }
 
 const QUICK_TAGS = [

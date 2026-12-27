@@ -563,7 +563,7 @@ export default function MovieFormModal({
                       style={{ fontSize: '12px', padding: '6px 10px', flex: 1 }}
                       value={cdnBaseUrl}
                       onChange={(e) => setCdnBaseUrl(e.target.value)}
-                      placeholder="https://api-download.akatsuki-pvt-ltd.workers.dev"
+                      placeholder="https://vip-files.ellayaff.workers.dev/media"
                     />
                     <button
                       type="button"

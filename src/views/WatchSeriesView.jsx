@@ -1,16 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../AppContext';
-import { fetchExactVideoSize, probeVideoDuration, parseSizeFromUrl, getDownloadUrl, resolveMediaUrl } from '../utils/mediaUtils';
+import { fetchExactVideoSize, probeVideoDuration, parseSizeFromUrl, getDownloadUrl, resolveMediaUrl, resolvePosterUrl } from '../utils/mediaUtils';
 import WatchDetailsCard, { WatchTitleHeader } from '../components/WatchDetailsCard';
 
 function getSeriesImageUrl(series, episodeImage = '') {
-  const img = episodeImage || (series ? series.image : '') || '';
-  if (!img) return '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (series?.type || '').toLowerCase();
-  const year = series?.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl(series, episodeImage);
 }
 
 /**
@@ -64,8 +58,9 @@ function EpisodeRow({ ep, series, onPlay }) {
               alt={ep.title}
               className="episode-thumb-img"
               onError={(e) => {
-                const fallback = series?.image ? `/src/images/${(series.type || '').toLowerCase()}/${series.year || '2026'}/${series.image}` : '';
-                if (fallback && !e.target.src.endsWith(encodeURIComponent(series.image || ''))) {
+                const fallback = resolvePosterUrl(series);
+                if (fallback && e.target.src !== fallback && !e.target.dataset.fallbackApplied) {
+                  e.target.dataset.fallbackApplied = '1';
                   e.target.src = fallback;
                 } else {
                   e.target.style.display = 'none';

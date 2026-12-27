@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { isAnimeRecord } from './utils/animeUtils';
+import { getStorageConfig, saveStorageConfig } from './utils/storageConfig';
 
 const AppContext = createContext();
 
@@ -73,6 +74,32 @@ export const AppProvider = ({ children }) => {
     };
 
     initApp();
+
+    // Non-blocking sync of shared R2 storage config (User-Side Media Base URL) from the Unified Worker
+    const syncSharedStorage = async () => {
+      try {
+        const cfg = getStorageConfig();
+        const res = await fetch(`${cfg.workerBaseUrl}/user/storage-config`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const remote = json && json.data;
+        if (remote && remote.mediaBaseUrl && /^https?:\/\//i.test(remote.mediaBaseUrl)) {
+          if (
+            remote.mediaBaseUrl !== cfg.mediaBaseUrl ||
+            remote.workerBaseUrl !== cfg.workerBaseUrl ||
+            remote.urlMode !== cfg.urlMode
+          ) {
+            saveStorageConfig({
+              workerBaseUrl: remote.workerBaseUrl || cfg.workerBaseUrl,
+              mediaBaseUrl: remote.mediaBaseUrl,
+              customMediaOverride: Boolean(remote.customMediaOverride),
+              urlMode: remote.urlMode || cfg.urlMode
+            });
+          }
+        }
+      } catch {}
+    };
+    syncSharedStorage();
 
     return () => {
       active = false;

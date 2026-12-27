@@ -1,5 +1,7 @@
+import { getStorageConfig } from '../../utils/storageConfig';
+
 /**
- * Player Ads Configuration Service
+ * Player AdMob / Rewarded Unlock Configuration Service
  * Manages AdMob rewarded ad rules, timers, and UI settings
  * Compatible with Cloudflare Worker R2 backend and LocalStorage caching
  */
@@ -90,18 +92,11 @@ let cachedConfig = null;
 let lastFetchTime = 0;
 
 function getApiBase() {
-  return (
-    import.meta.env.VITE_UPLOAD_API_BASE ||
-    'https://api-uploder.akatsuki-pvt-ltd.workers.dev'
-  ).replace(/\/+$/, '');
+  return getStorageConfig().workerBaseUrl;
 }
 
 function getAuthToken() {
-  return (
-    import.meta.env.VITE_UPLOAD_API_TOKEN ||
-    localStorage.getItem('vip_upload_api_token') ||
-    'VIP_SECURE_TOKEN_2026'
-  );
+  return getStorageConfig().r2Token;
 }
 
 export const adsConfigService = {
@@ -125,7 +120,7 @@ export const adsConfigService = {
 
     try {
       const base = getApiBase();
-      const res = await fetch(`${base}/ads-config?_t=${now}`, {
+      const res = await fetch(`${base}/user/ads-config?_t=${now}`, {
         method: 'GET',
         headers: { 'Accept': 'application/json' },
         cache: 'no-store'
@@ -183,7 +178,7 @@ export const adsConfigService = {
       updatedAt: new Date().toISOString()
     };
 
-    const res = await fetch(`${base}/update-ads-config`, {
+    const res = await fetch(`${base}/admin/update-ads-config`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

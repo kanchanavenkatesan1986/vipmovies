@@ -1,33 +1,29 @@
+import {
+  DEFAULT_MEDIA_BASE_URL,
+  DEFAULT_WORKER_BASE_URL,
+  getStorageConfig
+} from '../../../utils/storageConfig';
+
 /**
  * Cloudflare R2 File Manager API Client
  */
-const DEFAULT_R2_CONFIG = {
-  apiBase: import.meta.env.VITE_UPLOAD_API_BASE || 'https://api-uploder.akatsuki-pvt-ltd.workers.dev',
-  mediaBaseUrl: import.meta.env.VITE_MEDIA_BASE_URL || 'https://api-download.akatsuki-pvt-ltd.workers.dev'
-};
-
 class FileManagerApiClient {
   constructor() {
     this.cachedConfig = null;
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('vip_storage_config_updated', () => {
+        this.cachedConfig = null;
+      });
+    }
   }
 
   async getConfig() {
-    if (!this.cachedConfig) {
-      try {
-        const local = localStorage.getItem('vip_upload_settings');
-        const cfg = local ? { ...DEFAULT_R2_CONFIG, ...JSON.parse(local) } : DEFAULT_R2_CONFIG;
-        if (cfg.apiBase && cfg.apiBase.includes('api-uploud')) {
-          cfg.apiBase = DEFAULT_R2_CONFIG.apiBase;
-        }
-        if (!cfg.mediaBaseUrl || cfg.mediaBaseUrl.includes('media.vipmovies.in')) {
-          cfg.mediaBaseUrl = DEFAULT_R2_CONFIG.mediaBaseUrl;
-        }
-        this.cachedConfig = cfg;
-      } catch {
-        this.cachedConfig = DEFAULT_R2_CONFIG;
-      }
-    }
-    return this.cachedConfig || DEFAULT_R2_CONFIG;
+    const cfg = getStorageConfig();
+    this.cachedConfig = {
+      apiBase: cfg.workerBaseUrl || DEFAULT_WORKER_BASE_URL,
+      mediaBaseUrl: cfg.mediaBaseUrl || DEFAULT_MEDIA_BASE_URL
+    };
+    return this.cachedConfig;
   }
 
   clearConfigCache() {
@@ -35,20 +31,12 @@ class FileManagerApiClient {
   }
 
   getAuthToken() {
-    return (
-      import.meta.env.VITE_UPLOAD_API_TOKEN ||
-      localStorage.getItem('vip_upload_api_token') ||
-      'VIP_SECURE_TOKEN_2026'
-    );
+    return getStorageConfig().r2Token;
   }
 
   async getBaseUrl() {
     const config = await this.getConfig();
-    let base = (config.apiBase || DEFAULT_R2_CONFIG.apiBase).replace(/\/+$/, '');
-    if (base.includes('api-uploud')) {
-      base = DEFAULT_R2_CONFIG.apiBase;
-    }
-    return base;
+    return (config.apiBase || DEFAULT_WORKER_BASE_URL).replace(/\/+$/, '');
   }
 
   async getHeaders(extraHeaders = {}) {
@@ -112,7 +100,7 @@ class FileManagerApiClient {
    * POST /list-objects
    */
   async listObjects({ prefix = '', delimiter = '/', cursor = undefined, limit = 100 }) {
-    return this.request('/list-objects', {
+    return this.request('/admin/list-objects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prefix, delimiter, cursor, limit })
@@ -134,7 +122,7 @@ class FileManagerApiClient {
       return cached.data;
     }
 
-    const data = await this.request('/object-details', {
+    const data = await this.request('/admin/object-details', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key })
@@ -161,7 +149,7 @@ class FileManagerApiClient {
    */
   async deleteObject(key) {
     this.clearDetailsCache(key);
-    return this.request('/delete-object', {
+    return this.request('/admin/delete-object', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ key })
@@ -175,7 +163,7 @@ class FileManagerApiClient {
     if (Array.isArray(keys)) {
       keys.forEach(k => this.clearDetailsCache(k));
     }
-    return this.request('/delete-objects', {
+    return this.request('/admin/delete-objects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ keys })
@@ -201,7 +189,7 @@ class FileManagerApiClient {
    * Server-side chunked R2-to-R2 multipart copy (zero browser bandwidth, avoids Worker 60s/5GB limits)
    */
   async multipartCopyObject(sourceKey, destKey, conflictPolicy = 'reject') {
-    const init = await this.request('/create-copy-multipart', {
+    const init = await this.request('/admin/create-copy-multipart', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourceKey, destKey, conflictPolicy })
@@ -216,12 +204,12 @@ class FileManagerApiClient {
     const uploadId = init.uploadId;
 
     if (totalSize === 0) {
-      await this.request('/abort-upload', {
+      await this.request('/admin/abort-upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: finalDestKey, uploadId })
       }, 30).catch(() => {});
-      return this.request('/copy-object', {
+      return this.request('/admin/copy-object', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sourceKey, destKey: finalDestKey, conflictPolicy })
@@ -251,7 +239,7 @@ class FileManagerApiClient {
           let lastErr = null;
           for (let attempt = 1; attempt <= 3; attempt++) {
             try {
-              const partRes = await this.request('/copy-part-from-object', {
+              const partRes = await this.request('/admin/copy-part-from-object', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -278,7 +266,7 @@ class FileManagerApiClient {
         Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, () => workerFn())
       );
 
-      const done = await this.request('/complete-upload', {
+      const done = await this.request('/admin/complete-upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -296,7 +284,7 @@ class FileManagerApiClient {
         message: 'Object copied successfully (multipart)'
       };
     } catch (err) {
-      await this.request('/abort-upload', {
+      await this.request('/admin/abort-upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: finalDestKey, uploadId })
@@ -313,7 +301,7 @@ class FileManagerApiClient {
     if (size > 200 * 1024 * 1024) {
       return this.multipartCopyObject(sourceKey, destKey, conflictPolicy);
     }
-    return this.request('/copy-object', {
+    return this.request('/admin/copy-object', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourceKey, destKey, conflictPolicy })
@@ -324,7 +312,7 @@ class FileManagerApiClient {
    * POST /copy-objects (bulk)
    */
   async copyObjects(items, conflictPolicy = 'skip') {
-    return this.request('/copy-objects', {
+    return this.request('/admin/copy-objects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ items, conflictPolicy })
@@ -350,7 +338,7 @@ class FileManagerApiClient {
       return { success: true, oldKey, newKey, message: 'Object renamed successfully' };
     }
 
-    return this.request('/rename-object', {
+    return this.request('/admin/rename-object', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ oldKey, newKey, overwrite: Boolean(options.overwrite) })
@@ -376,7 +364,7 @@ class FileManagerApiClient {
       return { success: true, ...copyRes, sourceKey, destKey: copyRes.destKey || destKey };
     }
 
-    return this.request('/move-object', {
+    return this.request('/admin/move-object', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sourceKey, destKey, conflictPolicy })
@@ -387,7 +375,7 @@ class FileManagerApiClient {
    * POST /create-folder
    */
   async createFolder(prefix) {
-    return this.request('/create-folder', {
+    return this.request('/admin/create-folder', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prefix })
@@ -398,7 +386,7 @@ class FileManagerApiClient {
    * POST /delete-folder
    */
   async deleteFolder(prefix) {
-    return this.request('/delete-folder', {
+    return this.request('/admin/delete-folder', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prefix })
@@ -429,7 +417,7 @@ class FileManagerApiClient {
 
     const totalSize = allObjects.reduce((sum, o) => sum + (Number(o.size) || 0), 0);
     if (allObjects.length <= 5 && totalSize <= 150 * 1024 * 1024) {
-      return this.request('/rename-folder', {
+      return this.request('/admin/rename-folder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ oldPrefix: cleanOld, newPrefix: cleanNew })
@@ -464,7 +452,7 @@ class FileManagerApiClient {
   async fetchTextContent(key) {
     const baseUrl = await this.getBaseUrl();
     const token = this.getAuthToken();
-    const url = `${baseUrl}/stream-media?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
+    const url = `${baseUrl}/admin/stream-media?key=${encodeURIComponent(key)}&token=${encodeURIComponent(token)}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to fetch file content: HTTP ${res.status}`);
     return res.text();
@@ -476,7 +464,7 @@ class FileManagerApiClient {
   async putTextContent(key, textContent, contentType = 'text/plain') {
     const baseUrl = await this.getBaseUrl();
     const token = this.getAuthToken();
-    const url = `${baseUrl}/put-object`;
+    const url = `${baseUrl}/admin/put-object`;
     const res = await fetch(url, {
       method: 'POST',
       headers: {
@@ -496,10 +484,7 @@ class FileManagerApiClient {
   async getStreamUrl(key) {
     const cleanKey = (key || '').replace(/^\/+/, '');
     const config = await this.getConfig();
-    let mediaBase = (config.mediaBaseUrl || 'https://api-download.akatsuki-pvt-ltd.workers.dev').replace(/\/+$/, '');
-    if (mediaBase.includes('media.vipmovies.in')) {
-      mediaBase = 'https://api-download.akatsuki-pvt-ltd.workers.dev';
-    }
+    const mediaBase = (config.mediaBaseUrl || DEFAULT_MEDIA_BASE_URL).replace(/\/+$/, '');
     return `${mediaBase}/${cleanKey}`;
   }
 
@@ -509,10 +494,7 @@ class FileManagerApiClient {
   async getDownloadUrl(key) {
     const cleanKey = (key || '').replace(/^\/+/, '');
     const config = await this.getConfig();
-    let mediaBase = (config.mediaBaseUrl || 'https://api-download.akatsuki-pvt-ltd.workers.dev').replace(/\/+$/, '');
-    if (mediaBase.includes('media.vipmovies.in')) {
-      mediaBase = 'https://api-download.akatsuki-pvt-ltd.workers.dev';
-    }
+    const mediaBase = (config.mediaBaseUrl || DEFAULT_MEDIA_BASE_URL).replace(/\/+$/, '');
     return `${mediaBase}/${cleanKey}`;
   }
 
@@ -522,10 +504,7 @@ class FileManagerApiClient {
   async getMediaUrl(key) {
     const cleanKey = (key || '').replace(/^\/+/, '');
     const config = await this.getConfig();
-    let mediaBase = (config.mediaBaseUrl || 'https://api-download.akatsuki-pvt-ltd.workers.dev').replace(/\/+$/, '');
-    if (mediaBase.includes('media.vipmovies.in')) {
-      mediaBase = 'https://api-download.akatsuki-pvt-ltd.workers.dev';
-    }
+    const mediaBase = (config.mediaBaseUrl || DEFAULT_MEDIA_BASE_URL).replace(/\/+$/, '');
     return `${mediaBase}/${cleanKey}`;
   }
 
@@ -534,7 +513,7 @@ class FileManagerApiClient {
    * Probes a remote URL using HEAD/GET to extract real filename, content-length, MIME type and format
    */
   async probeUrl(url) {
-    return this.request('/probe-url', {
+    return this.request('/admin/probe-url', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: url.trim() })
@@ -546,7 +525,7 @@ class FileManagerApiClient {
    * Streams a file from a remote web URL directly into R2 at the specified prefix/folder
    */
   async uploadFromUrl({ url, prefix = '', filename = '', duplicatePolicy = 'replace' }) {
-    return this.request('/upload-from-url', {
+    return this.request('/admin/upload-from-url', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, prefix, filename, duplicatePolicy })
@@ -563,7 +542,7 @@ class FileManagerApiClient {
   async uploadFromUrlWithProgress({ url, prefix = '', filename = '', duplicatePolicy = 'replace', onProgress, signal }) {
     const baseUrl = await this.getBaseUrl();
     const token = this.getAuthToken();
-    const endpointUrl = `${baseUrl}/upload-from-url`;
+    const endpointUrl = `${baseUrl}/admin/upload-from-url`;
 
     const response = await fetch(endpointUrl, {
       method: 'POST',

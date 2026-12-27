@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../AppContext';
-import { fetchExactVideoSize, getDownloadUrl } from '../utils/mediaUtils';
+import { fetchExactVideoSize, getDownloadUrl, resolvePosterUrl } from '../utils/mediaUtils';
 import {
   getPremiereScheduleInfo,
   isPlayableVideoUrl,
@@ -10,13 +10,7 @@ import {
 import WatchDetailsCard, { WatchTitleHeader } from '../components/WatchDetailsCard';
 
 function getMovieImageUrl(movie) {
-  if (!movie) return '';
-  const img = movie.image || '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (movie.type || '').toLowerCase();
-  const year = movie.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl(movie);
 }
 
 /**

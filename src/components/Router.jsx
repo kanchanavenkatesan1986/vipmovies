@@ -1,30 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import HomeView from '../views/HomeView';
-import WatchView from '../views/WatchView';
-import WatchMovieView from '../views/WatchMovieView';
-import WatchSeriesView from '../views/WatchSeriesView';
-import AnimeListView from '../views/AnimeListView';
-import WatchAnimeView from '../views/WatchAnimeView';
-import PlayerView from '../views/PlayerView';
-import SearchView from '../views/SearchView';
-import YearsView from '../views/YearsView';
-import ListView from '../views/ListView';
-import FavoritesView from '../views/FavoritesView';
-import HistoryView from '../views/HistoryView';
-import SettingsView from '../views/SettingsView';
-import FeedbackView from '../views/FeedbackView';
-import AboutView from '../views/AboutView';
-
-// Admin CMS Imports
-import LoginPage from '../admin/pages/LoginPage';
-import DashboardPage from '../admin/pages/DashboardPage';
-import MoviesPage from '../admin/pages/MoviesPage';
-import SlidesPage from '../admin/pages/SlidesPage';
-import FileManagerPage from '../admin/pages/FileManagerPage';
-import PlayerAdsPage from '../admin/pages/PlayerAdsPage';
-import SettingsPage from '../admin/pages/SettingsPage';
 import { authService } from '../admin/services/authService';
-import '../admin/styles/admin.css';
+
+// Lazy-loaded Public Views (split out of initial landing bundle)
+const WatchView = lazy(() => import('../views/WatchView'));
+const WatchSeriesView = lazy(() => import('../views/WatchSeriesView'));
+const WatchAnimeView = lazy(() => import('../views/WatchAnimeView'));
+const AnimeListView = lazy(() => import('../views/AnimeListView'));
+const PlayerView = lazy(() => import('../views/PlayerView'));
+const SearchView = lazy(() => import('../views/SearchView'));
+const YearsView = lazy(() => import('../views/YearsView'));
+const ListView = lazy(() => import('../views/ListView'));
+const FavoritesView = lazy(() => import('../views/FavoritesView'));
+const HistoryView = lazy(() => import('../views/HistoryView'));
+const SettingsView = lazy(() => import('../views/SettingsView'));
+const FeedbackView = lazy(() => import('../views/FeedbackView'));
+const AboutView = lazy(() => import('../views/AboutView'));
+
+// Lazy-loaded Admin CMS Pages (zero bytes downloaded by regular users)
+const LoginPage = lazy(() => import('../admin/pages/LoginPage'));
+const DashboardPage = lazy(() => import('../admin/pages/DashboardPage'));
+const MoviesPage = lazy(() => import('../admin/pages/MoviesPage'));
+const SlidesPage = lazy(() => import('../admin/pages/SlidesPage'));
+const FileManagerPage = lazy(() => import('../admin/pages/FileManagerPage'));
+const PlayerAdsPage = lazy(() => import('../admin/pages/PlayerAdsPage'));
+const SettingsPage = lazy(() => import('../admin/pages/SettingsPage'));
+
+function RouteFallback() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '45vh', padding: '24px' }}>
+      <div className="skeleton-card" style={{ width: '100%', maxWidth: '720px', height: '180px', borderRadius: '14px' }} />
+    </div>
+  );
+}
 
 function parseLocation() {
   // pathname e.g. "watch", "home", "admin", "admin/movies"
@@ -76,8 +84,6 @@ export default function Router() {
     };
 
     window.addEventListener('popstate', handlePopState);
-
-    // Run once on mount to handle direct loads / refreshes
     setRoute(parseLocation());
 
     return () => {
@@ -92,72 +98,59 @@ export default function Router() {
     const isLogin = path === 'admin/login' || path === 'admin-login';
     const isAuthed = authService.isAuthenticated();
 
+    let adminView;
     if (!isAuthed && !isLogin) {
-      return <LoginPage navigateTo={navigateTo} />;
-    }
-
-    if (isLogin) {
-      if (isAuthed) {
-        return <DashboardPage navigateTo={navigateTo} />;
-      }
-      return <LoginPage navigateTo={navigateTo} />;
-    }
-
-    if (path === 'admin' || path === 'admin/dashboard') {
-      return <DashboardPage navigateTo={navigateTo} />;
-    }
-
-    if (path === 'admin/slides') {
-      return <SlidesPage navigateTo={navigateTo} />;
-    }
-
-    if (path === 'admin/uploads' || path === 'admin/upload') {
-      return <FileManagerPage navigateTo={navigateTo} />;
-    }
-
-    if (path === 'admin/file-manager' || path === 'admin/files') {
-      return <FileManagerPage navigateTo={navigateTo} />;
-    }
-
-    if (path === 'admin/ads' || path === 'admin/player-ads') {
-      return <PlayerAdsPage navigateTo={navigateTo} />;
-    }
-
-    if (path === 'admin/settings' || path === 'admin/setting') {
-      return <SettingsPage currentRoute={path} navigateTo={navigateTo} />;
-    }
-
-    if (path.startsWith('admin/movies')) {
+      adminView = <LoginPage navigateTo={navigateTo} />;
+    } else if (isLogin) {
+      adminView = isAuthed ? <DashboardPage navigateTo={navigateTo} /> : <LoginPage navigateTo={navigateTo} />;
+    } else if (path === 'admin' || path === 'admin/dashboard') {
+      adminView = <DashboardPage navigateTo={navigateTo} />;
+    } else if (path === 'admin/slides') {
+      adminView = <SlidesPage navigateTo={navigateTo} />;
+    } else if (path === 'admin/uploads' || path === 'admin/upload' || path === 'admin/file-manager' || path === 'admin/files') {
+      adminView = <FileManagerPage navigateTo={navigateTo} />;
+    } else if (path === 'admin/ads' || path === 'admin/player-ads') {
+      adminView = <PlayerAdsPage navigateTo={navigateTo} />;
+    } else if (path === 'admin/settings' || path === 'admin/setting') {
+      adminView = <SettingsPage currentRoute={path} navigateTo={navigateTo} />;
+    } else if (path.startsWith('admin/movies')) {
       const parts = path.split('/');
-      const type = parts[2] || '';
-      const year = parts[3] || '';
-      return <MoviesPage navigateTo={navigateTo} initialType={type} initialYear={year} />;
+      adminView = <MoviesPage navigateTo={navigateTo} initialType={parts[2] || ''} initialYear={parts[3] || ''} />;
+    } else {
+      adminView = <DashboardPage navigateTo={navigateTo} />;
     }
 
-    return <DashboardPage navigateTo={navigateTo} />;
+    return <Suspense fallback={<RouteFallback />}>{adminView}</Suspense>;
   }
 
-  // Public Web App Views Switch
+  // Public Web App Views Switch (HomeView eager for instant first paint)
+  if (path === 'home') {
+    return <HomeView />;
+  }
+
+  let view;
   switch (path) {
-    case 'home':
-      return <HomeView />;
     case 'watch':
     case 'watch-movie':
     case 'watch-movie.html':
-      return <WatchMovieView movieId={route.params.reward || route.params.id} type={route.params.type} year={route.params.year} />;
+      view = <WatchView movieId={route.params.reward || route.params.id} type={route.params.type} year={route.params.year} />;
+      break;
     case 'watch-series':
     case 'watch-series.html':
-      return <WatchSeriesView seriesId={route.params.reward || route.params.id} />;
+      view = <WatchSeriesView seriesId={route.params.reward || route.params.id} />;
+      break;
     case 'watch-anime':
     case 'watch-anime.html':
-      return <WatchAnimeView animeId={route.params.reward || route.params.id} />;
+      view = <WatchAnimeView animeId={route.params.reward || route.params.id} />;
+      break;
     case 'anime':
     case 'anime-list':
     case 'anime.html':
-      return <AnimeListView initialFilter={route.params.filter || 'all'} />;
+      view = <AnimeListView initialFilter={route.params.filter || 'all'} />;
+      break;
     case 'player':
     case 'play':
-      return (
+      view = (
         <PlayerView
           movieId={route.params.id || route.params.reward}
           episodeId={route.params.ep || route.params.episodeId}
@@ -166,28 +159,39 @@ export default function Router() {
           rewardGranted={route.params.reward_granted === '1' || route.params.reward_granted === 'true'}
         />
       );
+      break;
     case 'search':
-      return <SearchView query={route.params.q} />;
+      view = <SearchView query={route.params.q} />;
+      break;
     case 'years':
-      return <YearsView />;
+      view = <YearsView />;
+      break;
     case 'list':
-      if ((route.params.type || '').toLowerCase().trim() === 'anime') {
-        return <AnimeListView initialFilter={route.params.filter || 'all'} />;
-      }
-      return <ListView type={route.params.type} year={route.params.year} />;
+      view = (route.params.type || '').toLowerCase().trim() === 'anime'
+        ? <AnimeListView initialFilter={route.params.filter || 'all'} />
+        : <ListView type={route.params.type} year={route.params.year} />;
+      break;
     case 'filter':
-      return <SearchView />;
+      view = <SearchView />;
+      break;
     case 'favorites':
-      return <FavoritesView />;
+      view = <FavoritesView />;
+      break;
     case 'history':
-      return <HistoryView />;
+      view = <HistoryView />;
+      break;
     case 'setting':
-      return <SettingsView />;
+      view = <SettingsView />;
+      break;
     case 'feedback':
-      return <FeedbackView />;
+      view = <FeedbackView />;
+      break;
     case 'about':
-      return <AboutView />;
+      view = <AboutView />;
+      break;
     default:
       return <HomeView />;
   }
+
+  return <Suspense fallback={<RouteFallback />}>{view}</Suspense>;
 }

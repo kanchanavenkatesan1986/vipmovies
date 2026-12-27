@@ -3,6 +3,7 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import ToastContainer from '../common/ToastContainer';
 import { authService } from '../../services/authService';
+import '../../styles/admin.css';
 
 export default function AdminLayout({ children, currentRoute, navigateTo, pageTitle, breadcrumb, onRefresh }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
