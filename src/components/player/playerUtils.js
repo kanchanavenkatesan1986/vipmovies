@@ -1,3 +1,5 @@
+import { resolvePosterUrl } from '../../utils/mediaUtils';
+
 /**
  * VIP Movies Advanced Player Utilities
  * Helper functions for formatting, storage, gestures, media session, fullscreen, and orientation.
@@ -201,23 +203,7 @@ export const mediaSessionEngine = {
     if (!('mediaSession' in navigator) || !movie) return;
 
     try {
-      const img = movie.image || '';
-      let posterUrl = img;
-      if (img && !img.startsWith('http')) {
-        if (img.startsWith('posters/') || img.startsWith('/posters/')) {
-          let mediaBase = 'https://vip-files.ellayaff.workers.dev/media';
-          try {
-            const raw = localStorage.getItem('vip_upload_settings');
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (parsed?.mediaBaseUrl) mediaBase = String(parsed.mediaBaseUrl).replace(/\/+$/, '');
-            }
-          } catch {}
-          posterUrl = `${mediaBase}/${img.replace(/^\/+/, '')}`;
-        } else {
-          posterUrl = `${window.location.origin}/src/images/${(movie.type || 'tamil').toLowerCase()}/${movie.year || '2026'}/${img}`;
-        }
-      }
+      const posterUrl = resolvePosterUrl(movie);
 
       navigator.mediaSession.metadata = new window.MediaMetadata({
         title: movie.title || 'VIP Movie',

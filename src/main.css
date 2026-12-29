@@ -1,7 +1,5 @@
 /* TVK Movies - Modern Design System */
 
-@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
-
 :root {
     /* Premium Color Palette */
     --bg-primary: #050507;
@@ -8659,4 +8657,90 @@ button:focus-visible {
 
 .anime-grid-cta.movies-grid-cta:not(.soon) {
     color: var(--accent, #f5c518);
+}
+
+/* ==========================================================
+   LOADING SKELETON SHIMMER (App & Route Suspense Fallback)
+   ========================================================== */
+@keyframes vipSkeletonShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.skeleton-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(
+        110deg,
+        rgba(255, 255, 255, 0.04) 25%,
+        rgba(255, 255, 255, 0.11) 50%,
+        rgba(255, 255, 255, 0.04) 75%
+    );
+    background-size: 200% 100%;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    animation: vipSkeletonShimmer 1.4s ease-in-out infinite;
+}
+
+/* ==========================================================
+   MISSING PUBLIC UTILITY / LAYOUT FIXES
+   ========================================================== */
+.custom-select-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.slider.round {
+    border-radius: 999px;
+}
+
+.quality-meta-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.quality-label-text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.2px;
+}
+
+.quality-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .quality-actions-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+}
+
+.anime-watch-page {
+    width: 100%;
+}
+
+.anime-hub-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.anime-home-info {
+    min-width: 0;
+}
+
+.anime-poster-frame {
+    overflow: hidden;
 }

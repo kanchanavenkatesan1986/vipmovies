@@ -3,7 +3,7 @@ import { getMovieTable, dbToDisplayType, displayToDbType } from '../../utils/tab
 import { generateNextMovieId } from '../../utils/idGenerator';
 import { validateMovieData } from '../../utils/validation';
 import { movieApi } from '../../services/movieApi';
-import { getMediaBaseUrl, setMediaBaseUrl, resolveMediaUrl, DEFAULT_MEDIA_BASE_URL } from '../../../utils/mediaUtils';
+import { getMediaBaseUrl, setMediaBaseUrl, resolveMediaUrl, resolvePosterUrl, DEFAULT_MEDIA_BASE_URL } from '../../../utils/mediaUtils';
 import EpisodeManager from './EpisodeManager';
 
 export default function MovieFormModal({
@@ -227,9 +227,9 @@ export default function MovieFormModal({
 
   if (!isOpen) return null;
 
-  // Resolve Image URL preview
+  // Resolve Image URL preview directly from R2 images folder path
   const previewImgUrl = formData.image
-    ? (formData.image.startsWith('http') ? formData.image : `/src/images/${formData.type}/${formData.year}/${formData.image}`)
+    ? resolvePosterUrl(formData, formData.image)
     : '';
 
   const isSeries = formData.contentType === 'series';
@@ -470,11 +470,11 @@ export default function MovieFormModal({
 
           {/* MEDIA & IMAGE PREVIEW */}
           <div className="admin-form-group full">
-            <label>{isSeries ? 'Series Poster Image Filename or Full URL *' : 'Movie Poster Image Filename or Full URL *'}</label>
+            <label>{isSeries ? 'Series Poster Image (R2 Path, Filename or URL) *' : 'Movie Poster Image (R2 Path, Filename or URL) *'}</label>
             <input
               type="text"
               className="admin-input"
-              placeholder="e.g. Poster.webp OR https://..."
+              placeholder="e.g. images/tamil/2026/Movie.jpg OR https://..."
               value={formData.image}
               onChange={(e) => handleChange('image', e.target.value)}
             />
@@ -521,6 +521,8 @@ export default function MovieFormModal({
               onChange={(newEpisodes) => handleChange('episodes', newEpisodes)}
               movieTitle={formData.title}
               movieImage={formData.image}
+              movieType={formData.type}
+              movieYear={formData.year}
             />
           ) : (
             /* STREAMING VIDEO SOURCES FOR MOVIE */

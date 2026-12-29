@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { movieApi } from '../../services/movieApi';
 import { VALID_TABLES, dbToDisplayType } from '../../utils/tableMapper';
+import { resolvePosterUrl } from '../../../utils/mediaUtils';
 
 export default function MoviePickerModal({
   isOpen,
@@ -223,7 +224,7 @@ export default function MoviePickerModal({
                   >
                     {/* Poster Thumbnail */}
                     <img
-                      src={movie.image}
+                      src={resolvePosterUrl(movie)}
                       alt={movie.title}
                       style={{
                         width: '55px',

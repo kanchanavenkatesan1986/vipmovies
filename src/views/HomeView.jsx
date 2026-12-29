@@ -134,10 +134,12 @@ export default function HomeView() {
     const category = matchedMovie?.category || (matchedMovie?.type ? `${matchedMovie.type.toUpperCase()}` : 'Blockbuster');
     const quality = matchedMovie?.quality || '4K UHD';
 
-    // Image fallback resolution: if jeetwinnews or broken, fallback to TMDB working banner
+    // Image fallback resolution: rewrite R2 paths / legacy hosts via resolvePosterUrl
     let imageUrl = item.image || '';
     if (!imageUrl || imageUrl.includes('jeetwinnews.com')) {
       imageUrl = 'https://image.tmdb.org/t/p/original/14QbnygCuTO0vl7CAFmPf1fgZfV.jpg';
+    } else {
+      imageUrl = resolvePosterUrl(matchedMovie ? { ...matchedMovie, image: imageUrl } : { image: imageUrl });
     }
 
     return {

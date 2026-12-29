@@ -22,7 +22,7 @@ export default function PlayerErrorOverlay({
             Please check your internet connection. Attempting to reconnect automatically...
           </p>
           <div className="vip-state-actions">
-            <button type="button" className="admin-btn primary sm" onClick={onRetry}>
+            <button type="button" className="vip-state-btn primary sm" onClick={onRetry}>
               <i className="fa-solid fa-rotate-right"></i> Retry Connection
             </button>
           </div>
@@ -43,16 +43,16 @@ export default function PlayerErrorOverlay({
             {error.message || 'Something went wrong while loading this video stream. Please check your connection or choose another quality.'}
           </p>
           <div className="vip-state-actions">
-            <button type="button" className="admin-btn primary sm" onClick={onRetry}>
+            <button type="button" className="vip-state-btn primary sm" onClick={onRetry}>
               <i className="fa-solid fa-rotate-right"></i> Retry
             </button>
             {onChangeQuality && (
-              <button type="button" className="admin-btn secondary sm" onClick={onChangeQuality}>
+              <button type="button" className="vip-state-btn secondary sm" onClick={onChangeQuality}>
                 <i className="fa-solid fa-sliders"></i> Change Quality
               </button>
             )}
             {onBackToDetails && (
-              <button type="button" className="admin-btn text sm" onClick={onBackToDetails}>
+              <button type="button" className="vip-state-btn text sm" onClick={onBackToDetails}>
                 <i className="fa-solid fa-arrow-left"></i> Go Back
               </button>
             )}
@@ -74,11 +74,11 @@ export default function PlayerErrorOverlay({
             Thanks for watching on VIP Movies!
           </p>
           <div className="vip-state-actions">
-            <button type="button" className="admin-btn primary sm" onClick={onReplay}>
+            <button type="button" className="vip-state-btn primary sm" onClick={onReplay}>
               <i className="fa-solid fa-rotate-left"></i> Replay
             </button>
             {onBackToDetails && (
-              <button type="button" className="admin-btn secondary sm" onClick={onBackToDetails}>
+              <button type="button" className="vip-state-btn secondary sm" onClick={onBackToDetails}>
                 <i className="fa-solid fa-film"></i> Movie Details
               </button>
             )}

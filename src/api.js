@@ -897,23 +897,37 @@ window.lazyLoadImages = function() {
 
 window.getMovieImageUrl = function(movie) {
     if (!movie) return '';
-    var img = movie.image || '';
-    if (img.startsWith('http://') || img.startsWith('https://')) return img;
-    if (img.startsWith('posters/') || img.startsWith('/posters/')) {
-        var base = 'https://vip-files.ellayaff.workers.dev/media';
-        try {
-            var local = localStorage.getItem('vip_upload_settings');
-            if (local) {
-                var parsed = JSON.parse(local);
-                if (parsed && parsed.mediaBaseUrl) base = String(parsed.mediaBaseUrl).replace(/\/+$/, '');
+    var img = String(movie.image || '').trim();
+    if (!img || img === '#' || img === 'null' || img === 'undefined') return '';
+    var base = 'https://vip-files.ellayaff.workers.dev/media';
+    try {
+        var local = localStorage.getItem('vip_upload_settings');
+        if (local) {
+            var parsed = JSON.parse(local);
+            if (parsed && parsed.mediaBaseUrl && String(parsed.mediaBaseUrl).indexOf('akatsuki-pvt-ltd.workers.dev') === -1 && String(parsed.mediaBaseUrl).indexOf('vip-uplouder.ellayaff.workers.dev') === -1) {
+                base = String(parsed.mediaBaseUrl).replace(/\/+$/, '');
             }
-        } catch (e) {}
-        return base + '/' + img.replace(/^\/+/, '');
+        }
+    } catch (e) {}
+    function encodePath(p) {
+        return String(p || '').replace(/^\/+/, '').split('/').map(function(s) {
+            try { return encodeURIComponent(decodeURIComponent(s)); } catch (e) { return encodeURIComponent(s); }
+        }).join('/');
     }
-    var type = (movie.type || '').toLowerCase();
-    var year = movie.year || '';
-    if (img && type && year) return './src/images/' + type + '/' + year + '/' + img;
-    return img;
+    var legacyHost = 'https://api-download.akatsuki-pvt-ltd.workers.dev';
+    if (img.toLowerCase().indexOf(legacyHost) === 0) {
+        return base + '/' + encodePath(img.slice(legacyHost.length));
+    }
+    if (/^(?:https?:\/\/|data:|blob:)/i.test(img)) return img;
+    var clean = img.replace(/^\/+/, '').replace(/^r2:/, '');
+    if (clean.indexOf('src/images/') === 0) clean = clean.slice(4);
+    if (clean.indexOf('images/') === 0 || clean.indexOf('posters/') === 0) {
+        return base + '/' + encodePath(clean);
+    }
+    var type = String(movie.type || '').toLowerCase().trim();
+    var year = String(movie.year || '2026').trim();
+    if (type && year) return base + '/images/' + encodePath(type + '/' + year + '/' + clean);
+    return base + '/' + encodePath(clean);
 };
 
 window.showOfflineOverlay = UIManager.showOfflineOverlay.bind(UIManager);

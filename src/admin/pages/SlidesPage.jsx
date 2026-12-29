@@ -7,6 +7,7 @@ import MoviePickerModal from '../components/slides/MoviePickerModal';
 import ConfirmationModal from '../components/common/ConfirmationModal';
 import { showToast } from '../components/common/ToastContainer';
 import { dispatchOptimisticUpdate } from '../services/syncManager';
+import { resolvePosterUrl } from '../../utils/mediaUtils';
 
 export default function SlidesPage({ navigateTo }) {
   const [loading, setLoading] = useState(true);
@@ -423,7 +424,7 @@ export default function SlidesPage({ navigateTo }) {
                     </td>
                     <td>
                       <img
-                        src={slide.image}
+                        src={resolvePosterUrl({ image: slide.image })}
                         alt={slide.title}
                         style={{ width: '120px', height: '60px', borderRadius: '8px', objectFit: 'cover', border: '1px solid var(--admin-border)', background: '#000' }}
                         onError={(e) => { e.target.style.display = 'none'; }}
@@ -578,7 +579,7 @@ export default function SlidesPage({ navigateTo }) {
               {selectedSlidesList.slice(0, 5).map((s, idx) => (
                 <div key={s.id} style={{ position: 'relative', flexShrink: 0 }} title={`#${idx + 1}: ${s.title}`}>
                   <img
-                    src={s.image}
+                    src={resolvePosterUrl({ image: s.image })}
                     alt=""
                     style={{ width: '48px', height: '24px', borderRadius: '4px', objectFit: 'cover', background: '#000', border: '1px solid var(--admin-border)' }}
                     onError={(e) => { e.target.style.display = 'none'; }}

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { fetchExactVideoSize, probeVideoDuration, resolveMediaUrl } from '../../../utils/mediaUtils';
+import { fetchExactVideoSize, probeVideoDuration, resolveMediaUrl, resolvePosterUrl } from '../../../utils/mediaUtils';
 
 /**
  * Generate a stable unique episode ID that is preserved across edits.
@@ -15,7 +15,9 @@ export default function EpisodeManager({
   episodes = [],
   onChange,
   movieTitle = '',
-  movieImage = ''
+  movieImage = '',
+  movieType = 'tamil',
+  movieYear = '2026'
 }) {
   const [activeSeason, setActiveSeason] = useState(1);
   const [editingEpisode, setEditingEpisode] = useState(null); // null or episode object
@@ -355,7 +357,7 @@ export default function EpisodeManager({
           {currentSeasonEpisodes.map((ep, idx) => {
             const hasUrl = Boolean(ep.clickurl && ep.clickurl.trim() && ep.clickurl !== '#');
             const epImg = ep.image || movieImage || '';
-            const previewUrl = epImg ? (epImg.startsWith('http') ? epImg : `/src/images/${epImg}`) : '';
+            const previewUrl = epImg ? resolvePosterUrl({ type: movieType, year: movieYear }, epImg) : '';
 
             return (
               <div
@@ -663,11 +665,11 @@ export default function EpisodeManager({
               </div>
 
               <div className="admin-form-group">
-                <label>Episode Image Filename or URL</label>
+                <label>Episode Image (R2 Path, Filename or URL)</label>
                 <input
                   type="text"
                   className="admin-input"
-                  placeholder="e.g. episode-1.webp OR https://..."
+                  placeholder="e.g. images/tamil/2026/slug/1.jpg OR https://..."
                   value={formState.image}
                   onChange={(e) => setFormState(prev => ({ ...prev, image: e.target.value }))}
                 />

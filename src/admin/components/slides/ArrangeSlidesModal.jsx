@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { slideApi } from '../../services/slideApi';
 import { showToast } from '../common/ToastContainer';
 import { dispatchOptimisticUpdate } from '../../services/syncManager';
+import { resolvePosterUrl } from '../../../utils/mediaUtils';
 
 export default function ArrangeSlidesModal({
   isOpen,
@@ -290,7 +291,7 @@ export default function ArrangeSlidesModal({
 
                   {/* Wide Banner Thumbnail */}
                   <img
-                    src={slide.image}
+                    src={resolvePosterUrl({ image: slide.image })}
                     alt={slide.title}
                     style={{
                       width: '110px',

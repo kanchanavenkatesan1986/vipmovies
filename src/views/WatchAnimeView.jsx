@@ -5,7 +5,8 @@ import {
   probeVideoDuration,
   parseSizeFromUrl,
   getDownloadUrl,
-  resolveMediaUrl
+  resolveMediaUrl,
+  getPosterFallbackUrl
 } from '../utils/mediaUtils';
 import {
   isPlayableEpisode,
@@ -65,9 +66,14 @@ function AnimeEpisodeCard({ ep, anime, progress, isResumeTarget, onPlay }) {
             className="anime-episode-thumb-img"
             loading="lazy"
             onError={(e) => {
-              const fallback = resolveCatalogImage(anime);
-              if (fallback && e.target.src !== fallback) {
-                e.target.src = fallback;
+              const step = Number(e.target.dataset.fb || 0);
+              const localEp = getPosterFallbackUrl(anime, ep.image);
+              const r2Series = resolveCatalogImage(anime);
+              const localSeries = getPosterFallbackUrl(anime);
+              const candidates = [localEp, r2Series, localSeries].filter((u) => u && u !== e.target.src);
+              if (candidates[step]) {
+                e.target.dataset.fb = String(step + 1);
+                e.target.src = candidates[step];
               } else {
                 e.target.style.display = 'none';
               }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { authService } from '../services/authService';
+import '../styles/admin.css';
 
 export default function LoginPage({ navigateTo }) {
   const [username, setUsername] = useState('admin');
@@ -31,7 +32,7 @@ export default function LoginPage({ navigateTo }) {
   return (
     <div style={{
       minHeight: '100vh',
-      width: '100vw',
+      width: '100%',
       background: 'radial-gradient(ellipse at top, #0f1729 0%, #050810 60%)',
       display: 'flex',
       alignItems: 'center',

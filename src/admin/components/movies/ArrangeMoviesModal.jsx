@@ -3,6 +3,7 @@ import { movieApi } from '../../services/movieApi';
 import { dbToDisplayType } from '../../utils/tableMapper';
 import { showToast } from '../common/ToastContainer';
 import { dispatchOptimisticUpdate } from '../../services/syncManager';
+import { resolvePosterUrl } from '../../../utils/mediaUtils';
 
 export default function ArrangeMoviesModal({
   isOpen,
@@ -166,12 +167,7 @@ export default function ArrangeMoviesModal({
 
   const isPair = orderedList.length === 2;
 
-  const getPosterUrl = (movie) => {
-    if (!movie) return '';
-    const img = movie.image || '';
-    if (img.startsWith('http://') || img.startsWith('https://')) return img;
-    return `/src/images/${movie.type}/${movie.year}/${img}`;
-  };
+  const getPosterUrl = (movie) => resolvePosterUrl(movie);
 
   return (
     <div className="admin-modal-backdrop" onClick={!isExecuting ? onClose : undefined}>

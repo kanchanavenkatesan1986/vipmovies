@@ -1,15 +1,9 @@
 import React from 'react';
 import { dbToDisplayType } from '../../utils/tableMapper';
-import { resolveMediaUrl } from '../../../utils/mediaUtils';
+import { resolveMediaUrl, resolvePosterUrl } from '../../../utils/mediaUtils';
 
 function getPosterUrl(movie) {
-  if (!movie) return '';
-  const img = movie.image || '';
-  if (img.startsWith('http://') || img.startsWith('https://')) return img;
-  const type = (movie.type || '').toLowerCase();
-  const year = movie.year || '';
-  if (img && type && year) return `/src/images/${type}/${year}/${img}`;
-  return img;
+  return resolvePosterUrl(movie);
 }
 
 export default function MovieDetailsModal({ isOpen, movie, onEdit, onClose }) {

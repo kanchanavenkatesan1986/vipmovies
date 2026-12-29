@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { validateSlideData } from '../../utils/validation';
 import MoviePickerModal from './MoviePickerModal';
+import { resolvePosterUrl } from '../../../utils/mediaUtils';
 
 export default function SlideFormModal({
   isOpen,
@@ -97,7 +98,7 @@ export default function SlideFormModal({
     <>
       <div className="admin-modal-backdrop" onClick={onCancel}>
         <div className="admin-modal" style={{ maxWidth: '620px', width: '96%' }} onClick={(e) => e.stopPropagation()}>
-          
+
           {/* Header */}
           <div className="admin-modal-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -113,7 +114,7 @@ export default function SlideFormModal({
 
           {/* Body */}
           <form id="slideForm" onSubmit={handleSubmit} className="admin-modal-body">
-            
+
             {/* Quick Pick from Movie Catalogue Button */}
             {!isEdit && (
               <div
@@ -215,7 +216,7 @@ export default function SlideFormModal({
               {formData.image && (
                 <div style={{ marginTop: '8px', borderRadius: '10px', overflow: 'hidden', height: '120px', border: '1px solid var(--admin-border)', background: '#000' }}>
                   <img
-                    src={formData.image}
+                    src={resolvePosterUrl({ image: formData.image })}
                     alt="Slide Banner Preview"
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     onError={(e) => { e.target.style.display = 'none'; }}

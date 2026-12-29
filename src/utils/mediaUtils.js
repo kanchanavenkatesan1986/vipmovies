@@ -32,16 +32,56 @@ export function setMediaBaseUrl(newBaseUrl) {
   return updated.mediaBaseUrl;
 }
 
+const LEGACY_MEDIA_HOSTS = [
+  'https://api-download.akatsuki-pvt-ltd.workers.dev',
+  'http://api-download.akatsuki-pvt-ltd.workers.dev',
+  'https://vip-uplouder.ellayaff.workers.dev/media',
+  'https://vip-uplouder.ellayaff.workers.dev'
+];
+
+function encodeStoragePath(rawPath) {
+  return String(rawPath || '')
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((seg) => {
+      if (!seg) return '';
+      try {
+        return encodeURIComponent(decodeURIComponent(seg));
+      } catch {
+        return encodeURIComponent(seg);
+      }
+    })
+    .join('/');
+}
+
+function stripLegacyMediaHost(url) {
+  for (const host of LEGACY_MEDIA_HOSTS) {
+    if (url.toLowerCase().startsWith(host.toLowerCase())) {
+      return url.slice(host.length).replace(/^\/+/, '');
+    }
+  }
+  return null;
+}
+
 /**
  * Resolve any raw video or media string into a playable/downloadable full URL.
- * Handles BOTH:
- * 1. Relative storage paths: e.g. "hollywood/2026/slug/file.mp4" -> "https://api-download.../hollywood/2026/slug/file.mp4"
- * 2. Absolute URLs: e.g. "https://api-download..." or "https://..." -> kept intact
+ * Handles:
+ * 1. Legacy R2 Worker URLs -> rewritten to current Media Base URL
+ * 2. Other absolute URLs (HTTP/HTTPS, data:, blob:) -> kept intact
+ * 3. Relative storage paths (e.g. "images/tamil/2026/Movie.jpg" or "hollywood/2026/slug/file.mp4")
+ *    -> "${getMediaBaseUrl()}/${encodedPath}"
  */
 export function resolveMediaUrl(rawPathOrUrl) {
   if (!rawPathOrUrl || typeof rawPathOrUrl !== 'string') return '';
   const trimmed = rawPathOrUrl.trim();
   if (trimmed === '' || trimmed === '#' || trimmed === 'null' || trimmed === 'undefined') return '';
+
+  // Rewrite legacy R2 worker URLs to the unified worker base
+  const legacyKey = stripLegacyMediaHost(trimmed);
+  if (legacyKey !== null) {
+    const base = getMediaBaseUrl();
+    return `${base}/${encodeStoragePath(legacyKey)}`;
+  }
 
   // Already a complete absolute URL (HTTP/HTTPS) or data/blob URI
   if (/^(?:https?:\/\/|data:|blob:)/i.test(trimmed)) {
@@ -50,45 +90,63 @@ export function resolveMediaUrl(rawPathOrUrl) {
 
   // Relative storage path: prefix with current Media Base URL
   const base = getMediaBaseUrl();
-  const cleanPath = trimmed.replace(/^\/+/, '');
-  return `${base}/${cleanPath}`;
+  return `${base}/${encodeStoragePath(trimmed)}`;
 }
 
 /**
- * Unified Poster / Thumbnail URL resolver across User-Side & Admin:
- * - Full URLs (`https://...`) -> kept intact
- * - R2 poster keys (`posters/...` or `r2:...`) -> resolved via current R2 Media Base URL
- * - Legacy static filenames (`Movie.jpg` or `slug/1.jpg`) -> `/src/images/{type}/{year}/{img}`
+ * Unified Poster / Episode Thumbnail URL resolver across User-Side & Admin.
+ * Always resolves movie posters, series posters, episode images, and slide banners
+ * through the configured R2 Worker (`https://vip-files.ellayaff.workers.dev/media/...`).
+ *
+ * Supported input formats:
+ * - Full URLs (`https://...`) -> kept intact (legacy `api-download.akatsuki-pvt-ltd...` auto-rewritten)
+ * - `r2:<key>` -> `<mediaBase>/<key>`
+ * - `images/<type>/<year>/<file>` -> `<mediaBase>/images/<type>/<year>/<file>`
+ * - `posters/<type>/<year>/<file>` -> `<mediaBase>/posters/<type>/<year>/<file>`
+ * - `src/images/<type>/<year>/<file>` -> `<mediaBase>/images/<type>/<year>/<file>`
+ * - Plain filename (`Movie.jpg` or `slug/1.jpg`) -> `<mediaBase>/images/<type>/<year>/<file>`
  */
 export function resolvePosterUrl(movieOrItem, overrideImage = '') {
   const img = String(overrideImage || movieOrItem?.image || '').trim();
-  if (!img) return '';
-  if (/^(?:https?:\/\/|data:|blob:)/i.test(img)) return img;
+  if (!img || img === '#' || img === 'null' || img === 'undefined') return '';
+
+  if (/^(?:https?:\/\/|data:|blob:)/i.test(img)) {
+    return resolveMediaUrl(img);
+  }
   if (img.startsWith('r2:')) {
     return resolveMediaUrl(img.slice(3));
   }
-  if (img.startsWith('posters/') || img.startsWith('/posters/')) {
-    return resolveMediaUrl(img.replace(/^\/+/, ''));
+
+  const clean = img.replace(/^\/+/, '');
+  if (clean.startsWith('src/images/')) {
+    return resolveMediaUrl(clean.slice(4));
+  }
+  if (clean.startsWith('images/') || clean.startsWith('posters/')) {
+    return resolveMediaUrl(clean);
   }
 
   const type = String(movieOrItem?.type || '').toLowerCase().trim();
   const year = String(movieOrItem?.year || '2026').trim();
   if (type && year) {
-    return `/src/images/${type}/${year}/${img}`;
+    return resolveMediaUrl(`images/${type}/${year}/${clean}`);
   }
-  return img;
+  return resolveMediaUrl(clean);
 }
 
 /**
- * Fallback R2 poster URL when a legacy `/src/images/...` file is not in the static bundle
+ * Local static fallback URL (`/src/images/...`) if an image is not yet uploaded to R2.
  */
 export function getPosterFallbackUrl(movieOrItem, overrideImage = '') {
   const img = String(overrideImage || movieOrItem?.image || '').trim();
-  if (!img || /^(?:https?:\/\/|data:|blob:)/i.test(img) || img.startsWith('posters/')) return '';
+  if (!img || /^(?:https?:\/\/|data:|blob:)/i.test(img)) return '';
+  const clean = img.replace(/^\/+/, '').replace(/^r2:/, '');
+  if (clean.startsWith('src/images/')) return `/${clean}`;
+  if (clean.startsWith('images/')) return `/src/${clean}`;
+  if (clean.startsWith('posters/')) return '';
   const type = String(movieOrItem?.type || '').toLowerCase().trim();
   const year = String(movieOrItem?.year || '2026').trim();
   if (type && year) {
-    return resolveMediaUrl(`posters/${type}/${year}/${img}`);
+    return `/src/images/${type}/${year}/${clean}`;
   }
   return '';
 }

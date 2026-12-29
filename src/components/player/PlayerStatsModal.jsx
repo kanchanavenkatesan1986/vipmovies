@@ -69,7 +69,7 @@ export default function PlayerStatsModal({
           <span style={{ fontSize: '11px', color: 'var(--text-dim, #94a3b8)' }}>
             VIP Movies Adaptive Range Streaming Engine
           </span>
-          <button type="button" className="admin-btn text sm" onClick={onClose}>
+          <button type="button" className="vip-state-btn text sm" onClick={onClose}>
             Close
           </button>
         </div>
