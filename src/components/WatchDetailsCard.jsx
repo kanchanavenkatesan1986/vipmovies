@@ -171,11 +171,10 @@ export default function WatchDetailsCard({
       ];
 
   return (
-    <section className="watch-details-card" aria-label={isSeries ? 'Series Details' : 'Movie Details'}>
+    <section className="watch-details-card watch-details-compact" aria-label={isSeries ? 'Series Details' : 'Movie Details'}>
       <div className="watch-details-grid">
         {infoItems.map((cell) => (
           <div className="watch-detail-cell" key={cell.id}>
-            <i className={`${cell.icon} watch-detail-ico`} aria-hidden="true"></i>
             <span className="watch-detail-label">{cell.label}:</span>
             <span className="watch-detail-value" id={cell.id}>
               {cell.value}
@@ -184,13 +183,14 @@ export default function WatchDetailsCard({
         ))}
       </div>
 
-      <div className="watch-details-cast">
-        <i className="fa-solid fa-users watch-detail-ico" aria-hidden="true"></i>
-        <span className="watch-detail-label">Starring:</span>
-        <span className="watch-detail-value" id="starring">
-          {starringValue}
-        </span>
-      </div>
+      {starringValue !== '-' && (
+        <div className="watch-details-cast">
+          <span className="watch-detail-label">Cast:</span>
+          <span className="watch-detail-value" id="starring">
+            {starringValue}
+          </span>
+        </div>
+      )}
     </section>
   );
 }

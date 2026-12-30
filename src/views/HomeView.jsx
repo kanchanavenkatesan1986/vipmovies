@@ -220,32 +220,43 @@ export default function HomeView() {
   };
 
 
-  // Filter Tamil movies for 2026 and status active, sorted by ID descending (newest/highest ID first)
-  const tamilMovies = useMemo(() => {
-    return (movies || [])
-      .filter(m => String(m.type).toLowerCase() === 'tamil' && String(m.year) === '2026' && String(m.status).toLowerCase() === 'active')
-      .sort((a, b) => getMovieNumericOrder(b.id) - getMovieNumericOrder(a.id))
-      .slice(0, 10);
-  }, [movies]);
+  const HOME_SHELF_LIMIT = 24;
 
-  // Filter Hollywood movies for 2026 (active or openable scheduled premiere), sorted by ID descending
-  const hollywoodMovies = useMemo(() => {
-    return (movies || [])
-      .filter(m => {
-        if (String(m.type).toLowerCase() !== 'hollywood' || String(m.year) !== '2026') return false;
-        if (String(m.status).toLowerCase() === 'active') return true;
-        return getPremiereScheduleInfo(m).isScheduledPreview;
-      })
-      .sort((a, b) => getMovieNumericOrder(b.id) - getMovieNumericOrder(a.id))
-      .slice(0, 10);
-  }, [movies]);
+  const isVisibleMovie = (m) => {
+    if (String(m.status).toLowerCase() === 'active') return true;
+    return getPremiereScheduleInfo(m).isScheduledPreview;
+  };
 
-  // Filter Tamil Anime (dedicated tamil_anime table, status active), sorted by ID descending
-  const animeMovies = useMemo(() => {
-    return (movies || [])
-      .filter(m => String(m.type).toLowerCase() === 'anime' && String(m.status).toLowerCase() === 'active')
-      .sort((a, b) => getMovieNumericOrder(b.id) - getMovieNumericOrder(a.id))
-      .slice(0, 10);
+  // Dedicated scrolling shelves: anime, tamil/hollywood 2026, 2025, 2024
+  const {
+    animeMovies,
+    tamil2026,
+    hollywood2026,
+    tamil2025,
+    hollywood2025,
+    tamil2024,
+    hollywood2024
+  } = useMemo(() => {
+    const list = movies || [];
+    const byNewest = (a, b) => getMovieNumericOrder(b.id) - getMovieNumericOrder(a.id);
+    const pick = (type, year) =>
+      list
+        .filter(m => String(m.type).toLowerCase() === type && String(m.year) === year && isVisibleMovie(m))
+        .sort(byNewest)
+        .slice(0, HOME_SHELF_LIMIT);
+
+    return {
+      animeMovies: list
+        .filter(m => String(m.type).toLowerCase() === 'anime' && String(m.status).toLowerCase() === 'active')
+        .sort(byNewest)
+        .slice(0, HOME_SHELF_LIMIT),
+      tamil2026: pick('tamil', '2026'),
+      hollywood2026: pick('hollywood', '2026'),
+      tamil2025: pick('tamil', '2025'),
+      hollywood2025: pick('hollywood', '2025'),
+      tamil2024: pick('tamil', '2024'),
+      hollywood2024: pick('hollywood', '2024')
+    };
   }, [movies]);
 
   const getImageUrl = (movie) => resolvePosterUrl(movie);
@@ -254,6 +265,69 @@ export default function HomeView() {
     const qs = year ? `type=${type}&year=${year}` : `type=${type}`;
     window.history.pushState(null, '', `/list?${qs}`);
     window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const renderMovieShelf = ({ id, title, icon, items, type, year }) => {
+    if (!items || items.length === 0) return null;
+    return (
+      <>
+        <div className="info">
+          <h1 className="info-head">
+            {icon && <i className={icon} style={{ marginRight: '7px', color: 'var(--accent)' }}></i>}
+            {title}
+          </h1>
+          <h1 className="info-all" onClick={() => handleFilterClick(type, year)}>
+            View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
+          </h1>
+        </div>
+        <FreeMovieScroll id={id}>
+          {items.map((movie) => {
+            const premiereInfo = getPremiereScheduleInfo(movie);
+            return (
+              <a
+                key={movie.id}
+                href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`}
+                onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }}
+                className="movie-card-link"
+                draggable={false}
+              >
+                <div className="movie-card">
+                  <div className="movie-card-img-wrapper">
+                    <img
+                      className="movie-card-img"
+                      src={getImageUrl(movie)}
+                      alt={movie.title}
+                      loading="lazy"
+                      draggable={false}
+                    />
+                    {premiereInfo.isScheduledPreview && (
+                      <span className="premiere-card-red-badge">
+                        5:00 PM TODAY
+                      </span>
+                    )}
+                    {movie.year && (
+                      <span className="movie-card-year-badge">
+                        {movie.year}
+                      </span>
+                    )}
+                    <div className="movie-card-overlay">
+                      <div className="movie-card-play-btn">
+                        <i className="fa-solid fa-play"></i>
+                      </div>
+                    </div>
+                  </div>
+                  <h1 className="movie-card-title">{movie.title}</h1>
+                </div>
+              </a>
+            );
+          })}
+          <div className="view-all-card" onClick={() => handleFilterClick(type, year)}>
+            <div className="view-all-icon"><i className="fa-solid fa-arrow-right"></i></div>
+            <div className="view-all-text">View All</div>
+          </div>
+        </FreeMovieScroll>
+      </>
+    );
   };
 
   return (
@@ -488,97 +562,13 @@ export default function HomeView() {
         </a>
       </div>
 
-      {/* Tamil Movies */}
-      <div className="info">
-        <h1 className="info-head">Tamil Movies</h1>
-        <h1 className="info-all" onClick={() => handleFilterClick('tamil', '2026')}>
-          View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
-        </h1>
-      </div>
-      <FreeMovieScroll id="tamilMovies">
-        {tamilMovies.map((movie) => (
-          <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link" draggable={false}>
-            <div className="movie-card">
-              <div className="movie-card-img-wrapper">
-                <img 
-                  className="movie-card-img" 
-                  src={getImageUrl(movie)} 
-                  alt={movie.title} 
-                  loading="lazy"
-                  draggable={false}
-                />
-                {movie.year && (
-                  <span className="movie-card-year-badge">
-                    {movie.year}
-                  </span>
-                )}
-                <div className="movie-card-overlay">
-                  <div className="movie-card-play-btn">
-                    <i className="fa-solid fa-play"></i>
-                  </div>
-                </div>
-              </div>
-              <h1 className="movie-card-title">{movie.title}</h1>
-            </div>
-          </a>
-        ))}
-        {tamilMovies.length > 0 && (
-          <div className="view-all-card" onClick={() => handleFilterClick('tamil', '2026')}>
-            <div className="view-all-icon"><i className="fa-solid fa-arrow-right"></i></div>
-            <div className="view-all-text">View All</div>
-          </div>
-        )}
-      </FreeMovieScroll>
-
-      {/* Hollywood Movies */}
-      <div className="info">
-        <h1 className="info-head">Hollywood Movies</h1>
-        <h1 className="info-all" onClick={() => handleFilterClick('hollywood', '2026')}>
-          View All <i className="fa-solid fa-chevron-right" style={{ fontSize: '11px' }}></i>
-        </h1>
-      </div>
-      <FreeMovieScroll id="hollywoodMovies">
-        {hollywoodMovies.map((movie) => {
-          const premiereInfo = getPremiereScheduleInfo(movie);
-          return (
-            <a key={movie.id} href={getWatchUrl ? getWatchUrl(movie) : `/watch?reward=${movie.id}`} onClick={(e) => { e.preventDefault(); openMoviePreview(movie); }} className="movie-card-link" draggable={false}>
-              <div className="movie-card">
-                <div className="movie-card-img-wrapper">
-                  <img 
-                    className="movie-card-img" 
-                    src={getImageUrl(movie)} 
-                    alt={movie.title} 
-                    loading="lazy"
-                    draggable={false}
-                  />
-                  {premiereInfo.isScheduledPreview && (
-                    <span className="premiere-card-red-badge">
-                      5:00 PM TODAY
-                    </span>
-                  )}
-                  {movie.year && (
-                    <span className="movie-card-year-badge">
-                      {movie.year}
-                    </span>
-                  )}
-                  <div className="movie-card-overlay">
-                    <div className="movie-card-play-btn">
-                      <i className="fa-solid fa-play"></i>
-                    </div>
-                  </div>
-                </div>
-                <h1 className="movie-card-title">{movie.title}</h1>
-              </div>
-            </a>
-          );
-        })}
-        {hollywoodMovies.length > 0 && (
-          <div className="view-all-card" onClick={() => handleFilterClick('hollywood', '2026')}>
-            <div className="view-all-icon"><i className="fa-solid fa-arrow-right"></i></div>
-            <div className="view-all-text">View All</div>
-          </div>
-        )}
-      </FreeMovieScroll>
+      {/* 2026 / 2025 / 2024 Tamil & Hollywood Shelves */}
+      {renderMovieShelf({ id: 'tamil2026', title: 'Tamil 2026', icon: 'fa-solid fa-fire', items: tamil2026, type: 'tamil', year: '2026' })}
+      {renderMovieShelf({ id: 'hollywood2026', title: 'Hollywood 2026', icon: 'fa-solid fa-clapperboard', items: hollywood2026, type: 'hollywood', year: '2026' })}
+      {renderMovieShelf({ id: 'tamil2025', title: 'Tamil 2025', icon: 'fa-solid fa-film', items: tamil2025, type: 'tamil', year: '2025' })}
+      {renderMovieShelf({ id: 'hollywood2025', title: 'Hollywood 2025', icon: 'fa-solid fa-clapperboard', items: hollywood2025, type: 'hollywood', year: '2025' })}
+      {renderMovieShelf({ id: 'tamil2024', title: 'Tamil 2024', icon: 'fa-solid fa-film', items: tamil2024, type: 'tamil', year: '2024' })}
+      {renderMovieShelf({ id: 'hollywood2024', title: 'Hollywood 2024', icon: 'fa-solid fa-clapperboard', items: hollywood2024, type: 'hollywood', year: '2024' })}
       <HomePopup />
     </>
   );

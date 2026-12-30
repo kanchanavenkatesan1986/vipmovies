@@ -1,13 +1,8 @@
 import React from 'react';
 
-export default function YearsView() {
-  const baseYear = 2022;
-  const currentYear = new Date().getFullYear();
-  const years = [];
-  for (let y = currentYear; y >= baseYear; y--) {
-    years.push(String(y));
-  }
+const YEARS = ['2026', '2025', '2024'];
 
+export default function YearsView() {
   const handleYearClick = (type, year) => {
     window.history.pushState(null, '', `/list?type=${type}&year=${year}`);
     window.dispatchEvent(new PopStateEvent('popstate'));
@@ -75,7 +70,7 @@ export default function YearsView() {
         <i className="fa-solid fa-film"></i> Tamil Movie Collections
       </h2>
       <div className="years-grid">
-        {years.map(yr => (
+        {YEARS.map(yr => (
           <div
             key={`tamil-${yr}`}
             className="year-card tamil-card"
@@ -100,7 +95,7 @@ export default function YearsView() {
         <i className="fa-solid fa-clapperboard"></i> Hollywood Movie Collections
       </h2>
       <div className="years-grid">
-        {years.map(yr => (
+        {YEARS.map(yr => (
           <div
             key={`hollywood-${yr}`}
             className="year-card hollywood-card"

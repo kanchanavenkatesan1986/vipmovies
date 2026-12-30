@@ -19,6 +19,7 @@ export default function AnimeListView({ initialFilter = 'all' }) {
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [selectedYear, setSelectedYear] = useState('All');
   const [sortBy, setSortBy] = useState('latest'); // latest | ready | episodes | az
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -62,10 +63,13 @@ export default function AnimeListView({ initialFilter = 'all' }) {
     return ['All', ...Array.from(ySet).sort((a, b) => b.localeCompare(a))];
   }, [allAnime]);
 
-  // Quick stats
-  const totalEpisodesAvailable = useMemo(() => {
-    return allAnime.reduce((sum, item) => sum + parseEpisodesList(item).length, 0);
-  }, [allAnime]);
+  // Simple count of active filter options inside the filter drawer
+  const activeFilterCount =
+    (formatFilter !== 'all' ? 1 : 0) +
+    (availabilityFilter !== 'all' ? 1 : 0) +
+    (selectedGenre !== 'All' ? 1 : 0) +
+    (selectedYear !== 'All' ? 1 : 0) +
+    (sortBy !== 'latest' ? 1 : 0);
 
   // Continue watching IDs from history
   const historyIdSet = useMemo(() => {
@@ -215,18 +219,26 @@ export default function AnimeListView({ initialFilter = 'all' }) {
 
   return (
     <div className="anime-list-container" style={{ width: '100%' }}>
-      {/* Dedicated Anime Hero Banner */}
-      <div className="anime-hub-banner">
-        <div className="anime-hub-top">
-          <div className="anime-hub-title-wrap">
-            <span className="anime-hub-kicker">
-              <i className="fa-solid fa-dragon"></i> TAMIL ANIME ZONE
-            </span>
-            <h1 className="anime-hub-title">Tamil Dubbed Anime</h1>
-            <p className="anime-hub-subtitle">
-              Full season playlists, HD Tamil audio MP4 streaming &amp; direct downloads.
-            </p>
-          </div>
+      {/* Simple Compact Anime Header */}
+      <div className="anime-simple-header">
+        <div className="anime-simple-title-row">
+          <h1 className="anime-simple-title">
+            <i className="fa-solid fa-dragon"></i> Tamil Anime
+          </h1>
+          <span className="anime-simple-count">{filteredAnime.length}</span>
+        </div>
+        <div className="anime-simple-header-actions">
+          <button
+            type="button"
+            className={`anime-filter-toggle-btn${showFilters || activeFilterCount > 0 ? ' active' : ''}`}
+            onClick={() => setShowFilters(v => !v)}
+          >
+            <i className="fa-solid fa-sliders"></i>
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="anime-filter-toggle-badge">{activeFilterCount}</span>
+            )}
+          </button>
           <a
             href="/home"
             onClick={(e) => {
@@ -234,26 +246,15 @@ export default function AnimeListView({ initialFilter = 'all' }) {
               window.history.pushState(null, '', '/home');
               window.dispatchEvent(new PopStateEvent('popstate'));
             }}
-            className="list-back-btn"
+            className="list-back-btn anime-simple-back"
           >
-            <i className="fa-solid fa-arrow-left"></i> Back to Home
+            <i className="fa-solid fa-arrow-left"></i> Back
           </a>
-        </div>
-
-        <div className="anime-hub-stats">
-          <span className="anime-stat-pill">
-            <i className="fa-solid fa-layer-group"></i> {allAnime.length} Anime Titles
-          </span>
-          <span className="anime-stat-pill">
-            <i className="fa-solid fa-film"></i> {totalEpisodesAvailable} Episodes Ready
-          </span>
-          <span className="anime-stat-pill accent">
-            <i className="fa-solid fa-language"></i> Tamil Audio
-          </span>
         </div>
       </div>
 
-      {/* Simple Filter Options Panel */}
+      {/* Collapsible Filter Options Panel */}
+      {showFilters && (
       <div className="anime-simple-filter-panel">
         <div className="anime-filter-toolbar">
           <div className="anime-search-box">
@@ -373,6 +374,7 @@ export default function AnimeListView({ initialFilter = 'all' }) {
           </div>
         </div>
       </div>
+      )}
 
       {renderPagination()}
 
